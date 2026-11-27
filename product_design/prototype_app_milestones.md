@@ -1241,7 +1241,7 @@ Clarified: one drag changes time and pitch at once; an ellipse gets a middle han
 centre) and moves like a short note (lengths of short notes are edited zoomed in); a moved note
 keeps its length in beat positions. Details: the spec, "Editing notes with the handles".
 
-Status: `criteria approved`
+Status: `verified`
 
 Acceptance criteria:
 
@@ -1277,6 +1277,11 @@ and the handle-drag state. Everything runs in both orientations.
 7. Appearance (dark mode): an ellipse with its handle, an end handle being dragged along time,
    a swapped note mid-drag, a whole note being moved; both orientations. (screenshots, checked by
    the human)
+
+Verification results (`python3 verify/verify_m16.py`; screenshots in `verify/out/m16/`): 35/35
+checks pass on the first run (criteria 1–6, both orientations; criterion 7 is the human check).
+Screenshots: `*_edit_start_handle_drag.png`, `*_edit_end_handle_drag.png`, `*_edit_swapped.png`,
+`*_edit_ellipse_handle.png`, `*_edit_short_move.png`, `*_move_whole_move.png`.
 
 ## Fine-tuning (to do later)
 
