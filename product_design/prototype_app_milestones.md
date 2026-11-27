@@ -1297,7 +1297,7 @@ note at the end pitch; identical spans form chords, other overlaps go into more 
 notes, from the first to the last bar with notes, empty bars as rests. Details: the spec,
 "MusicXML export".
 
-Status: `criteria proposed`
+Status: `criteria approved`
 
 Acceptance criteria:
 
@@ -1327,8 +1327,8 @@ MuseScore 4's command line (`mscore -o file.pdf / .png`), which must convert the
    (`exportxml` + parsing)
 6. Chords, voices, glides: two notes with the same span form a chord; a note overlapping
    another (different span) goes to voice 2, each voice summing to the bar; a glide is its start
-   pitch with a glissando start, followed by a grace note at its end pitch with the glissando
-   stop. (`exportxml` + parsing)
+   pitch with a glissando (`<slide>`) start, followed by a grace note at its end pitch with the
+   glissando stop. (`exportxml` + parsing)
 7. MuseScore: every file from criteria 2–6 converts with `mscore` without error; the PNGs of
    the criteria 3, 4 and 6 files show the notation as described. (CLI + images, checked by the
    human)

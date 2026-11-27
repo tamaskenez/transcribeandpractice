@@ -884,8 +884,8 @@ a one-staff score:
   Each voice is written per bar with rests between its notes; voice 2 and up only in bars where
   they have notes. With more than one voice in a bar, voice 1's stems point up, the others down.
 - Glides (start pitch ≠ end pitch, after rounding): the note at the start pitch, then a grace
-  note (an eighth, without slash) at the end pitch, a glissando line (`<glissando>`, solid) from
-  the note (its last tied piece) to the grace note.
+  note (an eighth, without slash) at the end pitch, a straight glissando line (`<slide>`, solid;
+  `<glissando>` is drawn wavy by MuseScore) from the note (its last tied piece) to the grace note.
 - Title: the audio file name; part name: "Notes"; no tempo mark is shown.
 
 ### Loading audio files

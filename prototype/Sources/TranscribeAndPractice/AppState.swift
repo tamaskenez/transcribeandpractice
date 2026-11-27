@@ -199,6 +199,12 @@ final class AppState {
     var harmonics: Int { didSet { UserDefaults.standard.set(harmonics, forKey: "harmonics") } }
     static let maxHarmonics = 5
     var gridLabel: String { "1/\(gridDenominator)" }
+
+    // MusicXML export (milestone 17; see MusicXML.swift). The choices are remembered across launches.
+    var exportClef: ExportClef { didSet { UserDefaults.standard.set(exportClef.rawValue, forKey: "exportClef") } }
+    var exportFifths: Int { didSet { UserDefaults.standard.set(exportFifths, forKey: "exportFifths") } }
+    /// The export save panel while it is shown (for the state dump).
+    @ObservationIgnored weak var exportSavePanel: NSSavePanel?
     private static let mainModeKey = "mainPaneMode", windowKey = "spectrogramWindowMs"
 
     init() {
@@ -215,6 +221,8 @@ final class AppState {
         gridStraight = (d.object(forKey: "gridStraight") as? Int).flatMap { GridConstants.straight.contains($0) ? $0 : nil } ?? 16
         gridTriplet = (d.object(forKey: "gridTriplet") as? Int).flatMap { GridConstants.triplet.contains($0) ? $0 : nil } ?? 12
         gridTuplet = (d.object(forKey: "gridTuplet") as? Int).flatMap { GridConstants.tupletRange.contains($0) ? $0 : nil } ?? 5
+        exportClef = d.string(forKey: "exportClef").flatMap(ExportClef.init(rawValue:)) ?? .treble
+        exportFifths = (d.object(forKey: "exportFifths") as? Int).flatMap { (-7...7).contains($0) ? $0 : nil } ?? 0
         player.core.setLoop(loopEnabled)
     }
 
