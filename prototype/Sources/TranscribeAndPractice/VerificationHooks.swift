@@ -14,7 +14,7 @@ import SwiftUI
 ///                         | amplitude <dB> | playhead <s> | loop on|off | follow on|off
 ///                         | record <path> | record stop | beats on|off
 ///                         | beatkey [shift] | tsdialog ok|dontset|numerator <text>|denominator <d>
-///                         | exportxml <path> <clef> <fifths> | exportdialog open|ok|cancel
+///                         | exportxml <path> <clef> <fifths> | exportdialog open|ok|cancel|clef <c>|key <fifths>
 ///                         | mode waveform|spectrogram | window <ms> | specdump <path> | specdelay <ms>
 ///                         | scrollpan <dx>,<dy> (a plain scroll's pan in the main pane, fractional points)
 ///   --quit                quit when done
@@ -159,6 +159,10 @@ enum VerificationHooks {
                         switch arg {
                         case "ok": state.answerExportDialog(ok: true)
                         case "cancel": state.answerExportDialog(ok: false)
+                        case let a where a.hasPrefix("clef "):
+                            if let c = ExportClef(rawValue: String(a.dropFirst(5))) { state.exportClef = c }
+                        case let a where a.hasPrefix("key "):
+                            if let f = Int(a.dropFirst(4)), (-7...7).contains(f) { state.exportFifths = f }
                         default: state.openExportDialog()
                         }
                     case "tsdialog":
@@ -217,6 +221,22 @@ enum VerificationHooks {
         }
     }
 
+    /// File → Export MusicXML… as in the main menu (after validation): title, enabled, shortcut.
+    private static func exportMenuItemDump() -> Any {
+        func find(_ m: NSMenu?) -> NSMenuItem? {
+            guard let m else { return nil }
+            m.update()
+            for i in m.items {
+                if i.title == "Export MusicXML…" { return i }
+                if let f = find(i.submenu) { return f }
+            }
+            return nil
+        }
+        guard let i = find(NSApp.mainMenu) else { return NSNull() }
+        return ["enabled": i.isEnabled, "key": i.keyEquivalent, "cmd": i.keyEquivalentModifierMask.contains(.command),
+                "menu": i.menu?.title ?? ""]
+    }
+
     private static var mainWindow: NSWindow? {
         NSApp.windows.first { $0.isVisible && $0.sheetParent == nil && $0.className != "NSStatusBarWindow" }
     }
@@ -251,7 +271,7 @@ enum VerificationHooks {
             "exportDialog": ["shown": state.beatDialog == .musicXMLExport, "clef": state.exportClef.rawValue,
                              "fifths": state.exportFifths, "key": ExportKey.title(fifths: state.exportFifths),
                              "clefOptions": ExportClef.allCases.map(\.title), "keyOptions": ExportKey.titles,
-                             "menuEnabled": state.canExportMusicXML] as [String: Any],
+                             "menuEnabled": state.canExportMusicXML, "menuItem": exportMenuItemDump()] as [String: Any],
             "savePanel": state.exportSavePanel.map { p -> Any in
                 ["shown": p.isVisible, "name": p.nameFieldStringValue, "directory": p.directoryURL?.path ?? ""] } ?? NSNull(),
             "subdivideDialog": ["text": state.subdivideText, "max": state.maxSubdivision,
