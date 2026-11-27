@@ -752,7 +752,8 @@ Hovering a note (milestone 14):
   two end circles' centres and the middle between them, drawn in the moving dashes style at full
   opacity, each with a cross (+) as wide as the circle, black and then white offset by (−1, −1)
   like the note outline. Only the middle handle when the note is shorter than 3 × its width;
-  none for an ellipse. Dragging a handle edits the pitch ("Editing pitches with the handles").
+  for an ellipse only the middle handle too, at the ellipse's centre (milestone 16; before: none).
+  Dragging a handle edits the note ("Editing notes with the handles").
 - Over a handle the cursor is the open hand (the closed hand while dragging it); elsewhere on a
   note the arrow.
 - Instead of the hover cell: the hovered note's outline repeated 12 · log2(i) semitones higher
@@ -793,16 +794,32 @@ Creating notes by dragging (milestone 15):
   cancels it (nothing added). Nothing gets selected.
 - A click without moving is this flow without moving: the one-cell note of "Placing".
 
-Editing pitches with the handles (milestone 15):
+Editing notes with the handles (milestone 15: pitches; milestone 16: also time):
 
-- A press on a handle of the hovered note clears the note selection and selects that note;
-  dragging along the pitch axis changes pitches by whole semitones (the pointer's offset from the
-  press, rounded), live, kept within MIDI 21 … 120: the start handle the start pitch, the end
-  handle the end pitch, the middle handle (also when it is the only one) both by the same offset.
-  Time doesn't change.
-- During the drag the cursor is the closed hand, the note's handles stay drawn, and its harmonic
-  copies follow. Release saves (if anything changed); Escape restores the pitches from the press
-  and ends the drag.
+- A press on a handle of the hovered note clears the note selection and selects that note. The
+  drag then changes time and pitch at once, live, from the note as it was at the press:
+- Pitch: by whole semitones (the pointer's offset from the press along the pitch axis, rounded),
+  kept within MIDI 21 … 120: the start handle the start pitch, the end handle the end pitch, the
+  middle handle (also when it is the only one) both by the same offset.
+- Time, start or end handle (milestone 16): that point (location and pitch) moves to the
+  *candidate* location nearest to its location at the press shifted by the pointer's offset
+  along time (in beat positions). Candidates: the grid points (the boundaries of the hover cells
+  of the current Grid value, beat and bar lines included, from the first to the last beat; also
+  while the Grid panel is closed) and the point's own location at the press (which may be off
+  the grid). The other point's location is never a candidate (the two can't coincide). Moved past
+  the other point, the two swap roles: the dragged point becomes the end (or the start), each
+  point keeping its pitch, and the drag goes on with the same point.
+- Time, middle handle (milestone 16; also the only handle of a short note or an ellipse): the
+  whole note moves by an offset in beat positions, keeping its length in beat positions (across
+  tempo changes too) and both pitches. Candidate offsets: those that put the start or the end on
+  a grid point, and 0; the note stays between the first and the last beat. The offset is the
+  candidate nearest to the pointer's offset along time.
+- The handles drawn are those of the note's current shape (a note shortened to fewer handles or
+  to an ellipse keeps being dragged by the same point). The cursor is the closed hand, the note's
+  harmonic copies follow. The view doesn't scroll.
+- Release saves (if anything changed); Escape restores the note as it was at the press (locations
+  and pitches) and ends the drag. The beats the note uses follow its new locations (beat
+  protection, see "Model"). The moved note may overlap others.
 
 ### Session file (from milestone 13)
 
@@ -927,7 +944,8 @@ dump adds `noteBand` and `noteHarmonics` (the copies' bounding boxes); the input
 end-circle centres, radius, length, width, ellipse flag and box, visible handles), `hovered` and
 `selected`; the main pane's dump has `selectedNotes` (note indices), `creation` (the note being
 created: start and end positions and pitches, valid, the drawn handle) and `handleEdit`; command
-`notesel i,…|none`. From milestone 10 on, also: each waveform pane's dump has `columns` instead of
+`notesel i,…|none`. From milestone 16 on: `handleEdit` also has the dragged point (`start` or
+`end`, after any swap) and the time offset in beat positions. From milestone 10 on, also: each waveform pane's dump has `columns` instead of
 `points`: per drawn column its index j, the min, max and rms (before the amplitude zoom), and the
 drawn extents of the min/max bar and of the RMS span (whose endpoints are the marks) across the
 time axis (pane coordinates, after the zoom
@@ -1147,3 +1165,8 @@ Alternatively, the root `CMakeLists.txt` builds the same app bundle (e.g. from C
 - The selected fill (35 %) and the rectangle's fill (20 %) are constants in `NoteDrawing`.
 - Escape and Backspace act on notes first, then beats (then the time selection, for Escape).
 - Selection is cleared by the click that places a note (the user's choice: clear and place).
+- (Milestone 16) Handle drags snap in beat positions (the pointer's offset in beat positions from
+  the press), not in screen distance; with even beats the two are the same.
+- (Milestone 16) The middle handle's candidate offsets are taken from the grid points within
+  reach of the note's start and end; the nearest one to the pointer wins (ties: the smaller
+  move).

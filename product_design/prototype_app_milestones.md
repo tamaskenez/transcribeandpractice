@@ -1229,6 +1229,55 @@ invalid place; the checks now compare within the invalid area). Rerun of criteri
 `*_drag_glide_drag.png`, `*_edit_handle_drag.png`. The milestone 13 and 14 scripts use the old
 session format and no longer run (earlier milestones are not re-verified).
 
+## 16. Extend note editing
+
+Note editing is restricted, no movement along time is possible. Now we allow it:
+
+- time movement of note start and end is allowed. It snaps to grid points and their current location (which might not be on grid). The start and end points can be moved after the end or before the start, which reverses their roles. They can't be on the same location, though
+- grabbing the middle handle moves the entire note. It snaps to all locations where either the start or end points are on grid location, or their current location.
+- the existing pitch direction movement still should work
+
+Clarified: one drag changes time and pitch at once; an ellipse gets a middle handle (at its
+centre) and moves like a short note (lengths of short notes are edited zoomed in); a moved note
+keeps its length in beat positions. Details: the spec, "Editing notes with the handles".
+
+Status: `criteria proposed`
+
+Acceptance criteria:
+
+Only the milestone 16 checks are run (`verify_m16.py`, run from `prototype/`). Test audio: the
+milestone 13 WAV; the session file's beats are 0.5 s apart, except a stretch 0.25 s apart (a
+tempo change) for criterion 4; Grid 1/8 (grid points at the beats and halfway between them).
+Mouse input uses the synthetic-event driver; the dump has the notes (start, end, shape, handles)
+and the handle-drag state. Everything runs in both orientations.
+
+1. Builds. (CLI: build)
+2. Start and end handles along time: on a note whose start is off the grid (τ 1/3), dragging the
+   start handle along time puts the start only on grid points (pointer between two: the nearer
+   one) or, back near the press, on its own τ 1/3; the end, the pitches and the other notes stay.
+   A drag along time and 2 semitones up changes the location and the start pitch in one drag.
+   The same for the end handle. Release saves the new note. (synthetic events + dump + the
+   session file)
+3. Swapping and coinciding: dragging the start handle past the end makes the dragged point the
+   end (keeping its pitch) and the old end the start (keeping its pitch), and back again; with the
+   pointer exactly at the other point's location, the dragged point is on a neighbouring grid
+   point, never on that location. (synthetic events + dump)
+4. Moving the whole note with the middle handle: the note moves only by offsets that put its
+   start or its end on a grid point (for the τ 1/3 note: also positions where only its end is on
+   the grid), or back to where it was; its length in beat positions and its pitches stay (2
+   semitones up moves both); moved into the 0.25 s stretch, its length in seconds halves and in
+   beat positions stays; it stays between the first and the last beat with the pointer beyond
+   them. Release saves. (synthetic events + dump + the session file)
+5. Short notes and ellipses: a short note shows only the middle handle and an ellipse shows it at
+   its centre, with the open hand over it; dragging either moves the whole note (time and pitch).
+   (synthetic events + dump)
+6. Escape and beats: Escape mid-drag (end handle, middle handle) restores the locations and
+   pitches; after a note is moved off some beats, those can be deleted, the beats it now uses
+   can't. (synthetic events + key events + dump + the session file)
+7. Appearance (dark mode): an ellipse with its handle, an end handle being dragged along time,
+   a swapped note mid-drag, a whole note being moved; both orientations. (screenshots, checked by
+   the human)
+
 ## Fine-tuning (to do later)
 
 - Don't drag playhead/last-playback-start when dragging selection edge
