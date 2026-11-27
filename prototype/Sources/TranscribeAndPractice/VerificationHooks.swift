@@ -436,7 +436,8 @@ enum VerificationHooks {
                     "creation": creationDump(w),
                     "handleEdit": w.handleEdit.map { e -> Any in
                         ["note": w.state?.notes.firstIndex(where: { $0.id == e.note }) ?? -1,
-                         "kind": e.kind.rawValue, "offset": e.offset] } ?? NSNull(),
+                         "kind": e.kind.rawValue, "offset": e.offset,
+                         "dragged": e.draggedRole.rawValue, "move": e.move.description] } ?? NSNull(),
                     "handleNote": w.handleNote().map { h -> Any in w.state?.notes.firstIndex(where: { $0.id == h.note.id }) ?? -1 } ?? NSNull(),
                     "zoomAxis": w.zoomTimeAxis.map { $0 ? "time" : "amplitude" } ?? NSNull(),
                 ] as [String: Any]

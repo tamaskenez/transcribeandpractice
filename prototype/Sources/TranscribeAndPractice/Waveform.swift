@@ -31,7 +31,7 @@ final class WaveformNSView: NSView {
         case note
         /// Spectrogram: a plain press in a grid cell: creating a note (`creation`; milestone 15).
         case create
-        /// Spectrogram: a plain press on a note handle: editing its pitches (`handleEdit`).
+        /// Spectrogram: a plain press on a note handle: editing the note (`handleEdit`).
         case handle
         /// Spectrogram: a plain press on a note; a release without a drag selects only it.
         case noteClick(Int)

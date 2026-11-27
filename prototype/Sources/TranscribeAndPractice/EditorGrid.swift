@@ -111,6 +111,27 @@ func gridCellSpan(beats: [Beat], barStarts: [Bool], sampleRate fs: Double, gridD
     return (s, e, beatTime(s.doubleValue, t), beatTime(e.doubleValue, t))
 }
 
+/// Milestone 16: all grid points as beat positions (exact, ascending): the beats and the
+/// boundaries of the grid cells of 1/`gridDenominator` (see `gridCellSpan`), from the first to the
+/// last beat.
+func gridPoints(barStarts: [Bool], gridDenominator d: Int) -> [Rational] {
+    guard !barStarts.isEmpty else { return [] }
+    var out = Set((0..<barStarts.count).map { Rational($0, 1) })
+    guard d > 0 else { return out.sorted() }
+    let step = Rational(1, d) / BeatConstants.beatNote
+    for g in gridSegments(barStarts: barStarts) {
+        let len = Rational(g.to - g.from, 1)
+        var k = 1
+        while true {
+            let dist = Rational(k, 1) * step
+            guard dist < len else { break }
+            k += 1
+            out.insert(Rational(g.from, 1) + (g.backward ? len - dist : dist))
+        }
+    }
+    return out.sorted()
+}
+
 extension WaveformNSView {
     /// The editor lines drawn in this pane (main pane only; grid lines only in spectrogram mode),
     /// after hiding crowded kinds, with their axis positions.

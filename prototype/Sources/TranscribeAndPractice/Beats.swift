@@ -28,7 +28,7 @@ struct Beat: Equatable {
 }
 
 /// An exact fraction, kept reduced with a positive denominator.
-struct Rational: Equatable, Comparable, CustomStringConvertible {
+struct Rational: Hashable, Comparable, CustomStringConvertible {
     let num: Int
     let den: Int
 
