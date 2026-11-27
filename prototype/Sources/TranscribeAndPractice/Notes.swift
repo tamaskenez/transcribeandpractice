@@ -164,10 +164,10 @@ struct NoteShape {
         let a = CGPoint(x: start.x + 0.5, y: start.y + 0.5), b = CGPoint(x: end.x + 0.5, y: end.y + 0.5)
         return [a, CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2), b]
     }
-    /// Handles shown: three, only the middle one when shorter than 3 × its width, none when an
-    /// ellipse.
+    /// Handles shown: three, only the middle one when shorter than 3 × its width; an ellipse only
+    /// the middle one too, at its centre (milestone 16).
     var visibleHandles: [CGPoint] {
-        if isEllipse { return [] }
+        if isEllipse { return [CGPoint(x: ellipseBox.midX, y: ellipseBox.midY)] }
         if length < 3 * width { return [handleCentres[1]] }
         return handleCentres
     }

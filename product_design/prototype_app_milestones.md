@@ -1241,7 +1241,7 @@ Clarified: one drag changes time and pitch at once; an ellipse gets a middle han
 centre) and moves like a short note (lengths of short notes are edited zoomed in); a moved note
 keeps its length in beat positions. Details: the spec, "Editing notes with the handles".
 
-Status: `criteria proposed`
+Status: `criteria approved`
 
 Acceptance criteria:
 
