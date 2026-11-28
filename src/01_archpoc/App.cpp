@@ -34,6 +34,7 @@ struct AppImpl : AppForCpp {
             ui->display_alert("x is too much.");
             as.x = 0;
         }
+        as.sum = as.x + as.y;
     }
 
     void receive(const msg::Mirror&)
