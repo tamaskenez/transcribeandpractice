@@ -1297,7 +1297,7 @@ note at the end pitch; identical spans form chords, other overlaps go into more 
 notes, from the first to the last bar with notes, empty bars as rests. Details: the spec,
 "MusicXML export".
 
-Status: `verified`
+Status: `done`
 
 Acceptance criteria:
 
