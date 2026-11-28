@@ -5,6 +5,8 @@ enum BeatDialog: Equatable {
     /// Time signature of the beat with this id.
     case timeSignature(id: Int)
     case subdivide
+    /// Milestone 17: the MusicXML export dialog (not a beat dialog, but shown the same way).
+    case musicXMLExport
 }
 
 /// Placing, selecting, moving and deleting beats; the beat context menu's actions; autosave.

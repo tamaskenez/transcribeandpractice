@@ -14,6 +14,7 @@ import SwiftUI
 ///                         | amplitude <dB> | playhead <s> | loop on|off | follow on|off
 ///                         | record <path> | record stop | beats on|off
 ///                         | beatkey [shift] | tsdialog ok|dontset|numerator <text>|denominator <d>
+///                         | exportxml <path> <clef> <fifths> | exportdialog open|ok|cancel|clef <c>|key <fifths>
 ///                         | mode waveform|spectrogram | window <ms> | specdump <path> | specdelay <ms>
 ///                         | scrollpan <dx>,<dy> (a plain scroll's pan in the main pane, fractional points)
 ///   --quit                quit when done
@@ -148,6 +149,22 @@ enum VerificationHooks {
                         if let data = try? JSONSerialization.data(withJSONObject: d, options: [.sortedKeys]) {
                             try? data.write(to: URL(fileURLWithPath: arg))
                         }
+                    case "exportxml":
+                        // <path> <clef> <fifths>: writes the MusicXML file without the dialogs.
+                        let a = arg.split(separator: " ").map(String.init)
+                        if a.count == 3, let c = ExportClef(rawValue: a[1]), let f = Int(a[2]) {
+                            state.exportMusicXML(to: URL(fileURLWithPath: a[0]), clef: c, fifths: f)
+                        }
+                    case "exportdialog":
+                        switch arg {
+                        case "ok": state.answerExportDialog(ok: true)
+                        case "cancel": state.answerExportDialog(ok: false)
+                        case let a where a.hasPrefix("clef "):
+                            if let c = ExportClef(rawValue: String(a.dropFirst(5))) { state.exportClef = c }
+                        case let a where a.hasPrefix("key "):
+                            if let f = Int(a.dropFirst(4)), (-7...7).contains(f) { state.exportFifths = f }
+                        default: state.openExportDialog()
+                        }
                     case "tsdialog":
                         let a = arg.split(separator: " ", maxSplits: 1).map(String.init)
                         switch a.first ?? "" {
@@ -204,6 +221,22 @@ enum VerificationHooks {
         }
     }
 
+    /// File → Export MusicXML… as in the main menu (after validation): title, enabled, shortcut.
+    private static func exportMenuItemDump() -> Any {
+        func find(_ m: NSMenu?) -> NSMenuItem? {
+            guard let m else { return nil }
+            m.update()
+            for i in m.items {
+                if i.title == "Export MusicXML…" { return i }
+                if let f = find(i.submenu) { return f }
+            }
+            return nil
+        }
+        guard let i = find(NSApp.mainMenu) else { return NSNull() }
+        return ["enabled": i.isEnabled, "key": i.keyEquivalent, "cmd": i.keyEquivalentModifierMask.contains(.command),
+                "menu": i.menu?.title ?? ""]
+    }
+
     private static var mainWindow: NSWindow? {
         NSApp.windows.first { $0.isVisible && $0.sheetParent == nil && $0.className != "NSStatusBarWindow" }
     }
@@ -229,11 +262,20 @@ enum VerificationHooks {
                 .map { Double($0) },
             "beepCount": state.beepCount,
             "hoveredBeat": state.hoveredBeatSample ?? NSNull(),
-            "beatDialog": state.beatDialog.map { d -> String in if case .subdivide = d { "subdivide" } else { "timeSignature" } } ?? NSNull(),
+            "beatDialog": state.beatDialog.map { d -> String in
+                switch d { case .subdivide: "subdivide"; case .musicXMLExport: "musicXMLExport"; case .timeSignature: "timeSignature" } } ?? NSNull(),
             "timeSignatureDialog": ["change": state.tsChange, "inherited": state.tsInherited.description,
                                     "numerator": state.tsNumerator, "denominator": state.tsDenominator,
                                     "okEnabled": state.tsDialogValid, "denominatorOptions": timeSignatureDenominators,
                                     "sheetVisible": mainWindow?.attachedSheet?.isVisible ?? false] as [String: Any],
+            "exportDialog": ["shown": state.beatDialog == .musicXMLExport,
+                             "sheet": NSApp.windows.contains { $0.isVisible && $0.attachedSheet?.isVisible == true },
+                             "clef": state.exportClef.rawValue,
+                             "fifths": state.exportFifths, "key": ExportKey.title(fifths: state.exportFifths),
+                             "clefOptions": ExportClef.allCases.map(\.title), "keyOptions": ExportKey.titles,
+                             "menuEnabled": state.canExportMusicXML, "menuItem": exportMenuItemDump()] as [String: Any],
+            "savePanel": state.exportSavePanel.map { p -> Any in
+                ["shown": p.isVisible, "name": p.nameFieldStringValue, "directory": p.directoryURL?.path ?? ""] } ?? NSNull(),
             "subdivideDialog": ["text": state.subdivideText, "max": state.maxSubdivision,
                                 "okEnabled": state.subdivideValue != nil] as [String: Any],
             "beatConstants": ["beatNote": BeatConstants.beatNote.description, "maxReasonableBPM": BeatConstants.maxReasonableBPM],

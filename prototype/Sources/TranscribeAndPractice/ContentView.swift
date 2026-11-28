@@ -66,6 +66,7 @@ struct ContentView: View {
         .sheet(isPresented: Binding(get: { state.beatDialog != nil }, set: { if !$0 { state.beatDialog = nil } })) {
             switch state.beatDialog {
             case .subdivide: SubdivideDialog()
+            case .musicXMLExport: ExportDialog()
             default: TimeSignatureDialog()
             }
         }
@@ -368,6 +369,48 @@ private struct SubdivideDialog: View {
         }
         .padding(20)
         .frame(width: 320)
+        .interactiveDismissDisabled()
+    }
+}
+
+/// File → Export MusicXML… (milestone 17): clef and key, then OK opens the save panel.
+private struct ExportDialog: View {
+    @Environment(AppState.self) private var state
+
+    var body: some View {
+        @Bindable var state = state
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Export MusicXML").font(.headline)
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
+                GridRow {
+                    Text("Clef:").gridColumnAlignment(.trailing)
+                    Picker("Clef", selection: $state.exportClef) {
+                        ForEach(ExportClef.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                    .frame(width: 170, alignment: .leading)
+                    .accessibilityLabel("Clef")
+                }
+                GridRow {
+                    Text("Key:")
+                    Picker("Key", selection: $state.exportFifths) {
+                        ForEach(-7...7, id: \.self) { Text(ExportKey.title(fifths: $0)).tag($0) }
+                    }
+                    .labelsHidden()
+                    .frame(width: 170, alignment: .leading)
+                    .accessibilityLabel("Key")
+                }
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { state.answerExportDialog(ok: false) }
+                    .keyboardShortcut(.cancelAction)
+                Button("OK") { state.answerExportDialog(ok: true) }
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 300)
         .interactiveDismissDisabled()
     }
 }

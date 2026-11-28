@@ -14,6 +14,9 @@ struct TranscribeAndPracticeApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("Open…") { state.showOpenPanel() }
                     .keyboardShortcut("o", modifiers: .command)
+                Button("Export MusicXML…") { state.openExportDialog() }
+                    .keyboardShortcut("e", modifiers: .command)
+                    .disabled(!state.canExportMusicXML)
             }
             CommandGroup(before: .toolbar) {
                 orientationItem("Horizontal Time", .horizontal, key: "1")

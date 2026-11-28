@@ -845,6 +845,49 @@ conversion: the prototype keeps no backward compatibility).
   file atomically. If writing fails, an alert ("Could not save the session") names the file and
   the reason; the beats and notes stay in memory.
 
+### MusicXML export (milestone 17)
+
+File → Export MusicXML… (⌘E; disabled without an audio file or without notes) writes all notes as
+a one-staff score:
+
+- Dialog (a sheet): Clef (popup: Treble, Treble 8va bassa, Bass, Bass 8va bassa) and Key (popup,
+  the 15 key signatures as major/minor pairs from 7 flats to 7 sharps: C♭/A♭m, G♭/E♭m, D♭/B♭m,
+  A♭/Fm, E♭/Cm, B♭/Gm, F/Dm, C/Am, G/Em, D/Bm, A/F♯m, E/C♯m, B/G♯m, F♯/D♯m, C♯/A♯m). Defaults
+  Treble and C/Am; the last choices are remembered across launches. OK opens a save panel
+  (default name: the audio file name with `.musicxml` in place of its extension, in its folder);
+  Cancel (or Escape) closes it, exporting nothing. Saving writes the file (uncompressed MusicXML
+  4.0, `score-partwise`); if writing fails, an alert ("Could not export") names the file and the
+  reason.
+- Bars: the bars of "Bars", from the bar holding the earliest note start (a pickup or earlier
+  bar if notes are there, written as incomplete measures with `implicit="yes"`) up to the bar
+  holding the latest note end, every bar in between included (empty bars: a whole-bar rest).
+  Each bar's length is its effective time signature, written as `<time>` in the first bar and
+  wherever it changes. A beat counts as one `beat_note` (1/4), except a bar's last beat when the
+  signature leaves less (5/8: ¼, ¼, ⅛); a location's τ is that fraction of its beat's length.
+  The last bar, cut off by the end of the beats, is filled with rests to its full length. Each
+  bar carries a playback tempo (`<sound tempo>`) from the average quarter note of its beats.
+- Clef: Treble = G clef on line 2, Bass = F clef on line 4; "8va bassa" adds
+  `clef-octave-change` −1. Pitches are written as sounding (MIDI → step/alter/octave; fractional
+  pitches rounded to the nearest semitone); spelled with sharps in sharp keys and C/Am, flats in
+  flat keys. Key: `<fifths>` (−7 … 7).
+- Rhythm, exact: note starts and ends are kept exactly. Within each beat, the boundaries
+  (note starts and ends, the beat's start and end) have a common denominator D (in units of the
+  beat). If D is a power of two the beat is written with plain note values; otherwise D = m · 2^k
+  with m odd and the beat is one tuplet m : n (n the largest power of two below m: 3:2, 5:4,
+  7:4, 9:8, …), its notes in units of beat / D written as tuplet notes (`time-modification`,
+  bracket from the beat's first to its last note). Notes are split at bar lines and at the
+  boundaries of tuplet beats, and into values a note can show (plain, dotted, double-dotted),
+  with ties between the pieces; outside tuplets, a piece not starting on a beat ends at the next
+  beat at most.
+- Voices: notes with the same start and end (and pitch differences only) form a chord; other
+  overlapping notes go into voice 2, 3, … (each note to the lowest voice free at its start).
+  Each voice is written per bar with rests between its notes; voice 2 and up only in bars where
+  they have notes. With more than one voice in a bar, voice 1's stems point up, the others down.
+- Glides (start pitch ≠ end pitch, after rounding): the note at the start pitch, then a grace
+  note (an eighth, without slash) at the end pitch, a straight glissando line (`<slide>`, solid;
+  `<glissando>` is drawn wavy by MuseScore) from the note (its last tied piece) to the grace note.
+- Title: the audio file name; part name: "Notes"; no tempo mark is shown.
+
 ### Loading audio files
 
 - File → Open… (⌘O) shows the standard open dialog, limited to audio files. This is the only way to
@@ -945,7 +988,9 @@ end-circle centres, radius, length, width, ellipse flag and box, visible handles
 `selected`; the main pane's dump has `selectedNotes` (note indices), `creation` (the note being
 created: start and end positions and pitches, valid, the drawn handle) and `handleEdit`; command
 `notesel i,…|none`. From milestone 16 on: `handleEdit` also has the dragged point (`start` or
-`end`, after any swap) and the time offset in beat positions. From milestone 10 on, also: each waveform pane's dump has `columns` instead of
+`end`, after any swap) and the time offset in beat positions. From milestone 17 on: command `exportxml <path>
+<clef> <fifths>` (writes the MusicXML file without the dialogs); the dump has `exportDialog`
+(shown, clef, key) and `savePanel` (shown, name). From milestone 10 on, also: each waveform pane's dump has `columns` instead of
 `points`: per drawn column its index j, the min, max and rms (before the amplitude zoom), and the
 drawn extents of the min/max bar and of the RMS span (whose endpoints are the marks) across the
 time axis (pane coordinates, after the zoom
@@ -1170,3 +1215,8 @@ Alternatively, the root `CMakeLists.txt` builds the same app bundle (e.g. from C
 - (Milestone 16) The middle handle's candidate offsets are taken from the grid points within
   reach of the note's start and end; the nearest one to the pointer wins (ties: the smaller
   move).
+- (Milestone 17) MusicXML: divisions per quarter = the least common multiple of all the
+  denominators needed; pitches are sounding pitches also with the 8va bassa clefs (the clef's
+  octave change only moves the display), so a re-import keeps the pitches.
+- (Milestone 17) A glide's grace note follows its note in the file; notation programs attach it
+  to the next note (MuseScore: as a grace note before it), which still shows where the glide goes.

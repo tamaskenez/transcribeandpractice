@@ -1283,6 +1283,66 @@ checks pass on the first run (criteria 1–6, both orientations; criterion 7 is 
 Screenshots: `*_edit_start_handle_drag.png`, `*_edit_end_handle_drag.png`, `*_edit_swapped.png`,
 `*_edit_ellipse_handle.png`, `*_edit_short_move.png`, `*_move_whole_move.png`.
 
+## 17. Simple MusicXML export
+
+Please add a MusicXML export feature.
+
+- Display a dialog box asking for
+  - clef, choices: "treble", "treble 8va bassa", "bass", "bass 8va bassa"
+  - key signature: all possible major and minor keys, major and minor combined, like "C/Am"
+- When the user clicks on the OK button, open a file save dialog and save the notes
+
+Clarified: rhythms exact (any tuplet); glides as the start pitch with a glissando to a grace
+note at the end pitch; identical spans form chords, other overlaps go into more voices; all
+notes, from the first to the last bar with notes, empty bars as rests. Details: the spec,
+"MusicXML export".
+
+Status: `done`
+
+Acceptance criteria:
+
+Only the milestone 17 checks are run (`verify_m17.py`, run from `prototype/`). Test audio: the
+milestone 13 WAV. The exported files are parsed in Python (checking the MusicXML structure,
+durations summed per bar and voice, pitches, tuplets, ties, voices, glissandi) and opened with
+MuseScore 4's command line (`mscore -o file.pdf / .png`), which must convert them without error.
+
+1. Builds. (CLI: build)
+2. Menu and dialog: File → Export MusicXML… (⌘E) is disabled without notes; with notes it shows
+   the dialog with the two popups and their 4 and 15 choices, defaults Treble and C/Am; OK opens
+   the save panel with `<name>.musicxml` in the audio file's folder; saving writes the file
+   with the chosen clef and key; Cancel exports nothing; the choices are remembered after a
+   relaunch. (synthetic events + dump + the written file)
+3. Bars and simple rhythm: 4/4 bars with quarter, half, dotted, eighth notes and rests: each bar
+   (and each voice in it) sums to its time signature; notes across a bar line are tied; empty
+   bars between notes are whole rests; a pickup with a note is an implicit measure; a 3/4 and a
+   5/8 bar get their `<time>`; a note in a 5/8 bar's short last beat has its τ of an eighth.
+   (`exportxml` + parsing)
+4. Tuplets, exact: beats with notes on τ 1/3, 1/5, 1/6 and 1/7 get 3:2, 5:4, 3:2 and 7:4
+   tuplets with the right note types and bracket starts and stops; a note from τ 1/3 of one beat
+   to τ 1/3 of the next is split at the beat with a tie; summed durations equal the exact note
+   lengths (as fractions). (`exportxml` + parsing)
+5. Pitches, clefs, keys: MIDI 60, 61, 70, 59 spelled C4, C♯4, A♯4, B3 in G major and C4, D♭4,
+   B♭4, B3 in F major; a fractional pitch rounded; the four clefs as specified (sign, line,
+   octave change), pitches unchanged by the clef; `<fifths>` for C♭/A♭m … C♯/A♯m is −7 … 7.
+   (`exportxml` + parsing)
+6. Chords, voices, glides: two notes with the same span form a chord; a note overlapping
+   another (different span) goes to voice 2, each voice summing to the bar; a glide is its start
+   pitch with a glissando (`<slide>`) start, followed by a grace note at its end pitch with the
+   glissando stop. (`exportxml` + parsing)
+7. MuseScore: every file from criteria 2–6 converts with `mscore` without error; the PNGs of
+   the criteria 3, 4 and 6 files show the notation as described. (CLI + images, checked by the
+   human)
+8. Appearance: the export dialog (dark mode). (screenshot, checked by the human)
+
+Verification (2026-11-28): `verify_m17.py`: 29/30 on the first run. The failing check read the
+sheet from the first visible window, which wasn't the main window here, though the sheet was
+showing (the screenshot). The dump now has `exportDialog.sheet` (any window with a visible
+sheet), and the check waits for it. The screenshot also showed the Key popup not aligned with
+the Clef popup, so both are now left-aligned in their column. Rerun of criterion 2 (`ONLY=2`):
+8/8. So all 30 checks pass (criteria 1–7). Human checks: MuseScore renders
+`verify/out/m17/mscore_simple-1.png`, `mscore_tuplets-1.png`, `mscore_voices-1.png`
+(criterion 7); `verify/out/m17/menu_dialog.png` and `menu_save_panel.png` (criterion 8).
+
 ## Fine-tuning (to do later)
 
 - Don't drag playhead/last-playback-start when dragging selection edge
