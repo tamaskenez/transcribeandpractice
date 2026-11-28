@@ -18,8 +18,9 @@ cmake_policy(SET CMP0111 OLD)
 if(NOT CMAKE_PREFIX_PATH)
     set(CMAKE_PREFIX_PATH "${PROJECT_SOURCE_DIR}/_d")
 endif()
-if(NOT CMAKE_INSTALL_PREFIX)
-    set(CMAKE_INSTALL_PREFIX "${PROJECT_SOURCE_DIR}/_i")
+# CMake always sets a platform default (e.g. /usr/local) before this point, so test whether it's still that default.
+if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+    set(CMAKE_INSTALL_PREFIX "${PROJECT_SOURCE_DIR}/_i" CACHE PATH "Install path prefix" FORCE)
 endif()
 message(STATUS "CMAKE_INSTALL_PREFIX: ${CMAKE_INSTALL_PREFIX}")
 
@@ -34,6 +35,10 @@ else()
     set(CMAKE_CXX_STANDARD 23)
 endif()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# We don't use C++20 modules. With scanning on, CMake 4.5 + Ninja + GCC 16 builds a synthesized `import std` target from
+# libstdc++'s bits/std.cc, which fails with our -Wundef -Werror.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 set_property(GLOBAL PROPERTY USE_FOLDERS YES)
 
