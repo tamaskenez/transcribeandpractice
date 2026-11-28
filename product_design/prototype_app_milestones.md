@@ -1297,7 +1297,7 @@ note at the end pitch; identical spans form chords, other overlaps go into more 
 notes, from the first to the last bar with notes, empty bars as rests. Details: the spec,
 "MusicXML export".
 
-Status: `criteria approved`
+Status: `verified`
 
 Acceptance criteria:
 
@@ -1333,6 +1333,15 @@ MuseScore 4's command line (`mscore -o file.pdf / .png`), which must convert the
    the criteria 3, 4 and 6 files show the notation as described. (CLI + images, checked by the
    human)
 8. Appearance: the export dialog (dark mode). (screenshot, checked by the human)
+
+Verification (2026-11-28): `verify_m17.py`: 29/30 on the first run. The failing check read the
+sheet from the first visible window, which wasn't the main window here, though the sheet was
+showing (the screenshot). The dump now has `exportDialog.sheet` (any window with a visible
+sheet), and the check waits for it. The screenshot also showed the Key popup not aligned with
+the Clef popup, so both are now left-aligned in their column. Rerun of criterion 2 (`ONLY=2`):
+8/8. So all 30 checks pass (criteria 1–7). Human checks: MuseScore renders
+`verify/out/m17/mscore_simple-1.png`, `mscore_tuplets-1.png`, `mscore_voices-1.png`
+(criterion 7); `verify/out/m17/menu_dialog.png` and `menu_save_panel.png` (criterion 8).
 
 ## Fine-tuning (to do later)
 

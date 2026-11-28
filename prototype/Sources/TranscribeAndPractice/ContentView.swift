@@ -388,7 +388,7 @@ private struct ExportDialog: View {
                         ForEach(ExportClef.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     .labelsHidden()
-                    .frame(width: 170)
+                    .frame(width: 170, alignment: .leading)
                     .accessibilityLabel("Clef")
                 }
                 GridRow {
@@ -397,7 +397,7 @@ private struct ExportDialog: View {
                         ForEach(-7...7, id: \.self) { Text(ExportKey.title(fifths: $0)).tag($0) }
                     }
                     .labelsHidden()
-                    .frame(width: 170)
+                    .frame(width: 170, alignment: .leading)
                     .accessibilityLabel("Key")
                 }
             }

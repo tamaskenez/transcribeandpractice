@@ -5,7 +5,7 @@ Run from prototype/: python3 verify/verify_m17.py
 Needs Accessibility and Screen Recording permission for the terminal. Don't touch the mouse or
 keyboard while it runs. Screenshots: verify/out/m17/*.png. ONLY=2,4 runs selected criteria;
 """
-import atexit, json, os, subprocess, sys
+import atexit, json, os, subprocess, sys, time
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -228,9 +228,14 @@ if run(2):
     s = Session('menu', opens=[AUDIO_PATH])
     item = mn(s)['menuItem']
     s.input('key e cmd')
+    for _ in range(20):  # the sheet attaches after its animation starts
+        if mn(s)['sheet']:
+            break
+        time.sleep(0.1)
+        s.dump()
     d = mn(s)
     check(2, 'with notes: the item is enabled; ⌘E shows the dialog (a sheet) with 4 clefs and 15 keys, defaults Treble and C/Am',
-          item['enabled'] and d['shown'] and s.state['timeSignatureDialog']['sheetVisible']
+          item['enabled'] and d['shown'] and d['sheet']
           and d['clefOptions'] == ['Treble', 'Treble 8va bassa', 'Bass', 'Bass 8va bassa'] and len(d['keyOptions']) == 15
           and d['keyOptions'][0] == 'C♭/A♭m' and d['keyOptions'][7] == 'C/Am' and d['keyOptions'][14] == 'C♯/A♯m'
           and d['clef'] == 'treble' and d['key'] == 'C/Am', json.dumps(d))
