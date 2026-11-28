@@ -5,11 +5,33 @@ This is the architecture of music transcription & practice desktop app, intended
 A C++ core application driving native UI layers as backends. This is not a typo, the UI is backend,
 not frontend.
 
-The application state is stored in a centralized, reactive structure, which means a network of
-primary and computed variables, which are updated on demand, with built-in undo/redo and snapshot
+We're working along the lines of the model-view-controller idea. The model, view controller
+correspond to AppState, UI, App.
+
+The AppState and App is C++, the UI has a C++ interface, the rest is platform specific.
+There's an additional component, AppShell, which is platform-specific and creates and connects
+App and UI modules, communication, OS services.
+
+The application state is stored in a centralized, reactive structure (AppState), which is a network
+of primary and computed variables, which are updated on demand, with built-in undo/redo and snapshot
 support.
+
+The App module has the following responsibilities:
+
+- single entry point of all messages (events), including UI messages that might change non-UI state
+- application logic
+- controls what needs to be shown on the UI, at a high level
+
+The UI has direct, read-only view on application state. The specific ui implementation is hidden
+behind a virtual interface. The app also has a virtual interface which is used by the shell, which
+is the executable.
 
 Downstream events are mostly synchronous function calls (app -> UI).
 Upstream events (UI->app) are asynchronous messages.
 
-The UI has direct, read-only view on application state.
+An example flow of a user action, e.g. File -> Open:
+
+- the UI posts `msg::FileOpenCommand`
+- the App calls `UI::show_open_audio_file_dialog()`
+- the UI posts `msg::OpenAudioFile`
+- the App updates `AppState` and the UI gets notified in some way, to be decided.
