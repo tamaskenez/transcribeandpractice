@@ -1,4 +1,9 @@
 .idea
 .DS_Store
 cmake-build-*/
-/tmp/
+/_tmp/
+/_d/
+/_i/
+/_o/
+/CMakeUserPresets.json
+/_b/

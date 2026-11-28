@@ -1,7 +1,75 @@
-cmake_minimum_required(VERSION 3.29)
+cmake_minimum_required(VERSION 3.31)
 
 set(CMAKE_OSX_DEPLOYMENT_TARGET "26.0" CACHE STRING "Minimum macOS version")
 
-project(TranscribeAndPractice LANGUAGES Swift)
+project(TranscribeAndPractice LANGUAGES CXX)
 
-add_subdirectory(prototype)
+# The Swift prototype is macOS-only.
+if(APPLE)
+    enable_language(Swift)
+endif()
+
+# Conan 2.x CMakeDeps creates per-config targets (CONAN_LIB::*_RELEASE/_DEBUG) with only
+# IMPORTED_LOCATION_<CONFIG> set. CMake 4.x validates all imported targets at configure
+# time, erroring on missing locations for other configs. Setting CMP0111 OLD turns this
+# back into a warning — Conan's config files select the correct variant at link time.
+cmake_policy(SET CMP0111 OLD)
+
+if(NOT CMAKE_PREFIX_PATH)
+    set(CMAKE_PREFIX_PATH "${PROJECT_SOURCE_DIR}/_d")
+endif()
+if(NOT CMAKE_INSTALL_PREFIX)
+    set(CMAKE_INSTALL_PREFIX "${PROJECT_SOURCE_DIR}/_i")
+endif()
+message(STATUS "CMAKE_INSTALL_PREFIX: ${CMAKE_INSTALL_PREFIX}")
+
+enable_testing()
+set(CMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE PRE_TEST)
+
+# Keep in sync with cppstd in 1_build_conan.sh.
+# C++26 for GCC: libstdc++ provides std::inplace_vector only in C++26 mode.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    set(CMAKE_CXX_STANDARD 26)
+else()
+    set(CMAKE_CXX_STANDARD 23)
+endif()
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+set_property(GLOBAL PROPERTY USE_FOLDERS YES)
+
+find_package(GTest REQUIRED CONFIG)
+include(GoogleTest) # gtest_discover_tests()
+find_package(magic_enum REQUIRED CONFIG)
+find_package(readerwriterqueue REQUIRED CONFIG)
+find_package(concurrentqueue REQUIRED CONFIG)
+find_package(pocketfft REQUIRED CONFIG)
+find_package(absl REQUIRED CONFIG)
+find_package(drwav REQUIRED CONFIG)
+find_package(glaze REQUIRED CONFIG)
+find_package(fmt REQUIRED CONFIG)
+
+# The SHA abbreviated to at least 7 characters (more if needed to be unique), with "-dirty" appended if the working
+# tree has uncommitted changes (untracked files don't count). --exclude="*": no tags, only the SHA. Captured at
+# configure time, so it's stale until CMake re-runs.
+find_package(Git REQUIRED)
+execute_process(
+    COMMAND ${GIT_EXECUTABLE} describe --always --dirty --abbrev=7 --exclude=*
+    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+    OUTPUT_VARIABLE GIT_SHA
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    COMMAND_ERROR_IS_FATAL ANY
+)
+message(STATUS "GIT_SHA: ${GIT_SHA}")
+
+set(TESTING_OUTPUT_DIR "${PROJECT_SOURCE_DIR}/_o")
+file(MAKE_DIRECTORY ${TESTING_OUTPUT_DIR})
+
+include(compiler_warnings.cmake)
+
+set(CMAKE_COMPILE_WARNING_AS_ERROR 1)
+
+add_subdirectory(_submodules/meadow)
+if(APPLE)
+    add_subdirectory(prototype)
+endif()
+add_subdirectory(src/01_archpoc)

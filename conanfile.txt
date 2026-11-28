@@ -1,0 +1,16 @@
+[requires]
+gtest/1.18.0
+magic_enum/0.9.8
+readerwriterqueue/1.0.6
+concurrentqueue/1.0.5
+pocketfft/0.0.0.cci.20240801
+abseil/20261017.0-git.017286b
+drwav/0.13.14
+glaze/8.4.0
+fmt/12.2.0
+
+[generators]
+CMakeDeps
+CMakeToolchain
+
+[options]

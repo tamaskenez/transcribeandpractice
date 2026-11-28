@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build (${{ matrix.platform_label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-26
+            cmake_generator: -G Xcode
+            platform_label: macos-arm64
+          - os: windows-2025
+            cmake_generator: ""
+            platform_label: win-x64
+          # GCC 15 (the default) lacks <mdspan>, which meadow uses.
+          - os: ubuntu-26.04
+            cmake_generator: -G Ninja
+            platform_label: linux-x64
+            gcc_version: 16
+
+    env:
+      BUILD_CONFIG: Debug
+
+    steps:
+      - name: Install GCC ${{ matrix.gcc_version }}
+        if: matrix.gcc_version
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-${{ matrix.gcc_version }}
+          echo "CC=gcc-${{ matrix.gcc_version }}" >> "$GITHUB_ENV"
+          echo "CXX=g++-${{ matrix.gcc_version }}" >> "$GITHUB_ENV"
+          g++-${{ matrix.gcc_version }} --version
+
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Cache Conan packages
+        id: conan-cache
+        uses: actions/cache@v5
+        with:
+          path: _d
+          key: conan-${{ matrix.os }}${{ matrix.gcc_version && format('-gcc{0}', matrix.gcc_version) || '' }}-${{ hashFiles('conanfile.txt', '1_build_conan.sh', '_submodules/meadow/conan/**') }}
+
+      - name: Install Conan
+        if: steps.conan-cache.outputs.cache-hit != 'true'
+        uses: conan-io/setup-conan@v1
+
+      - name: Build Conan dependencies
+        if: steps.conan-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: ./1_build_conan.sh --use-deployer
+
+      - name: Configure
+        run: cmake -S . -B _b ${{ matrix.cmake_generator }} -D CMAKE_BUILD_TYPE=${{ env.BUILD_CONFIG }}
+
+      - name: Build
+        shell: bash
+        run: |
+          for target in archpoc archpoc_test; do
+            cmake --build _b --config $BUILD_CONFIG --target $target -j
+          done
+
+      - name: Test
+        run: ctest --test-dir _b -C ${{ env.BUILD_CONFIG }} --output-on-failure
