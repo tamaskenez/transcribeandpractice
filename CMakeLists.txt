@@ -2,7 +2,8 @@ cmake_minimum_required(VERSION 3.31)
 
 set(CMAKE_OSX_DEPLOYMENT_TARGET "26.0" CACHE STRING "Minimum macOS version")
 
-project(TranscribeAndPractice LANGUAGES CXX)
+# C: required by JUCE.
+project(TranscribeAndPractice LANGUAGES C CXX)
 
 # The Swift prototype is macOS-only.
 if(APPLE)
@@ -69,6 +70,11 @@ message(STATUS "GIT_SHA: ${GIT_SHA}")
 set(TESTING_OUTPUT_DIR "${PROJECT_SOURCE_DIR}/_o")
 file(MAKE_DIRECTORY ${TESTING_OUTPUT_DIR})
 
+# Before compiler_warnings.cmake, so JUCE's own targets don't get our warning flags. SYSTEM: JUCE's include directories
+# are system ones for us, so its headers don't trigger our warnings. EXCLUDE_FROM_ALL: also skips JUCE's install rules
+# (its modules and CMake package), the targets we use still get built.
+add_subdirectory(_submodules/JUCE SYSTEM EXCLUDE_FROM_ALL)
+
 include(compiler_warnings.cmake)
 
 set(CMAKE_COMPILE_WARNING_AS_ERROR 1)
@@ -81,3 +87,6 @@ add_subdirectory(src/01_archpoc)
 if(APPLE)
     add_subdirectory(src/02_archpoc_swiftui)
 endif()
+add_subdirectory(src/03_archpoc_juce)
+
+include(suppress_juce_source_warnings.cmake)

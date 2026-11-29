@@ -5,13 +5,18 @@ It's a multiplatform desktop application. See `./product_design`.
 
 ## Work completed
 
-We have created a prototype app (`./prototype`, SwiftUI)
+We have created a prototype app (`./prototype`, SwiftUI) to explore UI design questions. The
+prototype will be used as the base of the UI of the final app.
+
+The architecture was validated by a proof of concept, a toy app implemented with both frontends.
+It's the reference implementation for the actual app:
+
+- `src/01_archpoc`: the C++ core (AppState, App) and its tests
+- `src/02_archpoc_swiftui`: the SwiftUI frontend
+- `src/03_archpoc_juce`: the JUCE frontend
 
 ## Current work
-We're creating scaffolding for the actual app. Architecture:
-`product_design/multiplatform_app_architecture.md`
 
-The scaffolding will be created as a case study, a simple example application, an architectural
-proof of concept which demonstrates the viability of the multiplatform, reactive architecture.
-
-Implementation: src/01_archpoc
+We're starting the actual app on the multiplatform, reactive architecture described in
+`product_design/multiplatform_app_architecture.md`. The SwiftUI frontend (macOS) is developed first,
+a JUCE frontend (Windows, Linux) follows after major milestones.

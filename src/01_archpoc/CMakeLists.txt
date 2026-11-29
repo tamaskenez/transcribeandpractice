@@ -8,6 +8,7 @@ add_library(archpoc_app STATIC
         appmsg.h
 )
 target_link_libraries(archpoc_app PUBLIC meadow::meadow)
+target_include_directories(archpoc_app PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 add_executable(archpoc_test archpoc_test.cpp)
 target_link_libraries(archpoc_test PRIVATE
