@@ -31,7 +31,7 @@ Upstream events (UI->app) are asynchronous messages.
 
 An example flow of a user action, e.g. File -> Open:
 
-- the UI posts `msg::FileOpenCommand`
+- the UI posts `appmsg::FileOpenCommand`
 - the App calls `UI::show_open_audio_file_dialog()`
-- the UI posts `msg::OpenAudioFile`
+- the UI posts `appmsg::OpenAudioFile`
 - the App updates `AppState` and the UI gets notified in some way, to be decided.

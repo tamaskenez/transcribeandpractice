@@ -1,10 +1,6 @@
 #pragma once
 
-#if !defined(__swift__)
-  #include <meadow/evariant.h>
-#endif
-
-namespace msg
+namespace appmsg
 {
 struct SetXY {
     int x, y;
@@ -26,7 +22,4 @@ struct DragMove {
 struct DragEnd {
 };
 
-#if !defined(__swift__)
-EVARIANT_DECLARE_E_V(SetXY, Mirror, DragBegin, DragMove, DragEnd)
-#endif
-} // namespace msg
+} // namespace appmsg

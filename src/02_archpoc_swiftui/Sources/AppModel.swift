@@ -61,20 +61,20 @@ final class AppModel: Observable {
     }
 
     func sendDragBegin(_ p: CGPoint) {
-        let m = ArchPocShell.msg.DragBegin(x: Int32(p.x.rounded()), y: Int32(p.y.rounded()))
+        let m = appmsg.DragBegin(x: Int32(p.x.rounded()), y: Int32(p.y.rounded()))
         DispatchQueue.main.async { app.handle(m) }
     }
 
     func sendDragMove(_ p: CGPoint) {
-        let m = ArchPocShell.msg.DragMove(x: Int32(p.x.rounded()), y: Int32(p.y.rounded()))
+        let m = appmsg.DragMove(x: Int32(p.x.rounded()), y: Int32(p.y.rounded()))
         DispatchQueue.main.async { app.handle(m) }
     }
 
     func sendDragEnd() {
-        DispatchQueue.main.async { app.handle(ArchPocShell.msg.DragEnd()) }
+        DispatchQueue.main.async { app.handle(appmsg.DragEnd()) }
     }
 
     func sendMirror() {
-        DispatchQueue.main.async { app.handle(ArchPocShell.msg.Mirror()) }
+        DispatchQueue.main.async { app.handle(appmsg.Mirror()) }
     }
 }

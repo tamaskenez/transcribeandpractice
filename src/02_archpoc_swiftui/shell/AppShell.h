@@ -14,7 +14,7 @@ struct UICallbacks {
     void (*sum_changed)();
 };
 
-// Creates the global App, see `send_to_app()` and `get_app_state()`. Must be called once, before any other call.
+// Initializes the global App (see App.h) and connects it to the UI. Must be called once, before any other call.
 void start_app_shell(UICallbacks callbacks);
 
 // Destroys the global App.

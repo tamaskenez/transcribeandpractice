@@ -1,8 +1,6 @@
 #pragma once
 
-#include <memory>
-
-#include "msg.h"
+#include "appmsg.h"
 
 struct AppState;
 class UI;
@@ -13,11 +11,11 @@ bool initialize();
 void set_ui(UI*);
 void quit();
 
-void handle(msg::SetXY x);
-void handle(msg::Mirror);
-void handle(msg::DragBegin);
-void handle(msg::DragMove);
-void handle(msg::DragEnd);
+void handle(appmsg::SetXY x);
+void handle(appmsg::Mirror);
+void handle(appmsg::DragBegin);
+void handle(appmsg::DragMove);
+void handle(appmsg::DragEnd);
 
 const AppState& state();
 } // namespace app

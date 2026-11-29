@@ -5,7 +5,7 @@ add_library(archpoc_app STATIC
         App.h
         AppState.h
         UI.h
-        msg.h
+        appmsg.h
 )
 target_link_libraries(archpoc_app PUBLIC meadow::meadow)
 

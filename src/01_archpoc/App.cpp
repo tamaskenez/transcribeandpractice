@@ -4,8 +4,6 @@
 
 #include <meadow/cppext.h>
 
-struct AppImpl;
-
 namespace
 {
 struct Drag {
@@ -88,13 +86,13 @@ void quit()
     g.reset();
 }
 
-void handle(msg::SetXY msg)
+void handle(appmsg::SetXY msg)
 {
     Notifier notifier;
     g->set_xy(msg.x, msg.y);
 }
 
-void handle(msg::Mirror)
+void handle(appmsg::Mirror)
 {
     Notifier notifier;
     auto& as = g->as;
@@ -102,14 +100,14 @@ void handle(msg::Mirror)
     as.sum = as.x + as.y;
 }
 
-void handle(msg::DragBegin msg)
+void handle(appmsg::DragBegin msg)
 {
     Notifier notifier;
     auto& as = g->as;
     g->drag = Drag{.dx = as.x - msg.x, .dy = as.y - msg.y};
 }
 
-void handle(msg::DragMove msg)
+void handle(appmsg::DragMove msg)
 {
     Notifier notifier;
     if (!g->drag) {
@@ -118,7 +116,7 @@ void handle(msg::DragMove msg)
     g->set_xy(std::clamp(msg.x + g->drag->dx, 0, canvas_size - 1), std::clamp(msg.y + g->drag->dy, 0, canvas_size - 1));
 }
 
-void handle(msg::DragEnd)
+void handle(appmsg::DragEnd)
 {
     Notifier notifier;
     g->drag.reset();
