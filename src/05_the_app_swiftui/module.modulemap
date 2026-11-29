@@ -1,0 +1,9 @@
+// Exposes the C++ API of the App to Swift as `import TheApp`.
+module TheApp {
+    header "../04_the_app/appmsg.h"
+    header "../04_the_app/AppState.h"
+    header "../04_the_app/UI.h"
+    header "../04_the_app/App.h"
+    requires cplusplus
+    export *
+}

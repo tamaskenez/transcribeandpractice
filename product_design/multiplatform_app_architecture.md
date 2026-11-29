@@ -54,6 +54,20 @@ There's one global App instance (`app::initialize()` creates it, `app::quit()` d
 AppState (e.g. the grab offset of an ongoing drag). All access goes through `the_app()`, which `DCHECK`s that the App
 is initialized.
 
+## Shared strings and constants
+
+The app's strings and constants (app name, bundle id, version, UI texts, window sizes) are defined once, in
+`src/app_constants.json`, a flat object of snake_case keys with string, number or boolean values.
+`src/app_constants.cmake` reads it at configure time (editing the JSON re-runs CMake) and makes it available to each
+language:
+
+- CMake: `APPCONST_<key>`, and `APPCONST_<key>_XML` escaped for XML, e.g. for `Info.plist.in` or `juce_add_gui_app`.
+- C++: the generated `AppConstants.h`, `appconst::<key>` (`std::string_view`, `int`, `double`, `bool`), on `the_app`'s
+  include path.
+- Swift: the generated `AppConstants.swift`, `AppConstants.<camelCaseKey>`, compiled into the Swift target.
+
+Platform-specific parts stay in the UI, e.g. the shortcut in the hint: `"\(AppConstants.openAudioFileHint) (⌘O)"`.
+
 ## Upstream: UI → App messages
 
 - The UI turns user input into `appmsg` messages and posts them asynchronously to the main thread:

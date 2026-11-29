@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template: CMake substitutes the values from src/app_constants.json (see src/app_constants.cmake). -->
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>${APPCONST_app_name_XML}</string>
+    <key>CFBundleDisplayName</key><string>${APPCONST_app_name_XML}</string>
+    <key>CFBundleIdentifier</key><string>${APPCONST_bundle_id_XML}</string>
+    <key>CFBundleExecutable</key><string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>${APPCONST_version_XML}</string>
+    <key>CFBundleVersion</key><string>${APPCONST_build_number_XML}</string>
+    <key>LSMinimumSystemVersion</key><string>${CMAKE_OSX_DEPLOYMENT_TARGET}</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+</dict>
+</plist>

@@ -20,3 +20,8 @@ It's the reference implementation for the actual app:
 We're starting the actual app on the multiplatform, reactive architecture described in
 `product_design/multiplatform_app_architecture.md`. The SwiftUI frontend (macOS) is developed first,
 a JUCE frontend (Windows, Linux) follows after major milestones.
+
+Implementation in
+
+- src/04_the_app
+- src/05_the_app_swiftui

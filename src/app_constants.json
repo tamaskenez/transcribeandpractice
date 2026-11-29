@@ -1,0 +1,10 @@
+{
+  "app_name": "Transcribe and Practice",
+  "bundle_id": "com.tamaskenez.transcribeandpractice",
+  "version": "0.1",
+  "build_number": 1,
+  "menu_file_open": "Open…",
+  "open_audio_file_hint": "Open an audio file",
+  "main_window_min_width": 480,
+  "main_window_min_height": 320
+}

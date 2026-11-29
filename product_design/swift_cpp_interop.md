@@ -12,7 +12,22 @@ marked *untested*, every claim was verified with a small test program.
   `String(...)`, `std::vector` is iterable, and `std::span` is a `RandomAccessCollection`.
 - C++ overloads, namespaces (`app.handle`) and aggregate initialization (`appmsg.SetXY(x: 1, y: 2)`, with labels taken
   from member names) all work.
-- Plain C function pointers: a non-capturing Swift closure converts to a C++ function pointer parameter.
+- Plain C function pointers: a non-capturing Swift closure converts to a C++ function pointer parameter, or can be
+  assigned to a function pointer member (as in `struct UI`).
+- **Never use references (`T&`, `const T&`) as parameters of function pointers called from C++.** Swift accepts the
+  closure and the program links, but the call crashes (segfault) or reads garbage. In one test the Swift compiler
+  itself crashed on such a closure. Nothing warns you. Verified on C++ → Swift calls:
+
+  | Parameter type | Works |
+  |---|---|
+  | trivial struct, struct with a constructor, `enum class`, `bool` (by value) | yes |
+  | `std::string` by value | yes (copied on every call) |
+  | `const T*`, e.g. `const std::string*` | yes (`p!.pointee`) |
+  | `std::span<const T>` | yes (no copy, iterable in Swift) |
+  | **`const std::string&`, `const Pod&`** | **no: compiles, segfaults** |
+
+  Use a value type for small data, and `const T*` or `std::span` for large data, which needs no copy. A pointer or span
+  passed in a UI call is valid only during the call.
 - Swift parses every header the module map exposes and everything they include, which costs build time and can hit
   template constructs the importer can't handle. Keep the exposed headers minimal.
 

@@ -37,6 +37,12 @@ else()
 endif()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Sources are UTF-8 (e.g. the generated AppConstants.h). Clang and GCC assume that already, MSVC uses the system code
+# page otherwise.
+if(MSVC)
+    add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:/utf-8>)
+endif()
+
 # We don't use C++20 modules. With scanning on, CMake 4.5 + Ninja + GCC 16 builds a synthesized `import std` target from
 # libstdc++'s bits/std.cc, which fails with our -Wundef -Werror.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
@@ -90,5 +96,10 @@ if(APPLE)
     add_subdirectory(src/02_archpoc_swiftui)
 endif()
 add_subdirectory(src/03_archpoc_juce)
+include(src/app_constants.cmake)
+add_subdirectory(src/04_the_app)
+if(APPLE)
+    add_subdirectory(src/05_the_app_swiftui)
+endif()
 
 include(suppress_juce_source_warnings.cmake)
