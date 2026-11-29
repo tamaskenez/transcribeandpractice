@@ -20,13 +20,16 @@ both UIs. Use it as the reference implementation:
 | AppState | C++ | All application state, as a graph of reactive nodes. |
 | App | C++ | Single entry point of all messages, all application logic, the only writer of AppState. |
 | UI | C++ interface (`struct UI`), implemented in Swift or C++ | Displays AppState, sends user input to the App as messages, executes the App's commands. |
-| Shell | platform specific | The executable's entry point (`ArchPocApp.swift`, `Main.cpp`): initializes the App, creates the UI, connects them, shuts down. |
+| Shell | platform specific | The executable's entry point (`ArchPocApp.swift`, `Main.cpp`): initializes the App, creates the UI, connects them, provides platform services (e.g. posting messages), shuts down. |
 
 Roughly model-view-controller: AppState is the model, the UI is the view, the App is the controller. The App drives
 the UI: it decides what is shown at a high level, the UI decides how.
 
 Everything runs on the main (message) thread: the App, the AppState and the UI callbacks. (Background work, e.g. audio,
 is not designed yet.)
+
+Sections marked *(planned)* describe the intended approach for something the archpoc doesn't exercise yet.
+For the Swift/C++ interop details (copying, ownership, what Swift can't import) see `swift_cpp_interop.md`.
 
 ## The C++ interface
 
@@ -43,6 +46,9 @@ section):
 - `AppState.h`: `namespace appstate` with constants and one read function per field (`appstate::x()`). The `AppState`
   struct itself is in the same file, inside `#if !defined(__swift__)`.
 
+Messages are dispatched by overload resolution: sending a message the App doesn't accept is a compile error, and no
+`std::variant`/`std::any` is needed (Swift couldn't use those anyway).
+
 There's one global App instance (`app::initialize()` creates it, `app::quit()` destroys it). Its implementation,
 `AppImpl` in `App.cpp`, holds the AppState, the current `UI`, and transient interaction state that isn't part of
 AppState (e.g. the grab offset of an ongoing drag). All access goes through `the_app()`, which `DCHECK`s that the App
@@ -52,12 +58,26 @@ is initialized.
 
 - The UI turns user input into `appmsg` messages and posts them asynchronously to the main thread:
   `DispatchQueue.main.async { app.handle(m) }` in Swift, `juce::MessageManager::callAsync` in JUCE. So the App is never
-  re-entered from a UI callback.
+  re-entered from a UI callback. In Swift use `DispatchQueue.main.async`, not `Task { @MainActor in }`: tasks can be
+  reordered by priority, the dispatch queue keeps FIFO order.
 - Messages carry raw input in model terms, the logic is in the App. E.g. dragging sends `DragBegin/DragMove/DragEnd`
   with pointer positions in canvas coordinates; the App keeps the grab offset, clamps to the canvas and applies the
   validation rules. Don't put application logic in a UI layer, it would have to be written twice.
 - The UI must make sure paired messages stay paired, e.g. a cancelled gesture must still send `DragEnd` (SwiftUI:
   `@GestureState`, which is reset on cancel, and `onChange` of it; `onEnded` isn't called on cancel).
+
+### Messages from the App to itself *(planned)*
+
+The App needs to send messages to itself: timer ticks (e.g. playback position), follow-up steps, and results of
+background work (e.g. a file loaded on another thread). They must go through the same FIFO main queue as the UI's
+messages, so that all messages are processed in order, and through the public `app::handle` like any other message.
+
+- Posting is platform specific (libdispatch's `dispatch_async_f` / `dispatch_after_f` on macOS,
+  `juce::MessageManager::callAsync` / `juce::Timer` in JUCE), so the shell provides it to the App, e.g. as
+  `post(ctx, fn, arg)` and `post_after(ctx, delay, fn, arg)` function pointers, next to or in `struct UI`.
+- A delayed message can arrive after `app::quit()`. Self-posted messages must be ignored when the App no longer exists
+  (instead of hitting the `DCHECK` in `the_app()`), and a timer that's no longer needed must be ignored when it fires
+  (e.g. keep a pending flag or a generation counter in the App).
 
 ## Downstream: App → UI calls
 
@@ -109,6 +129,17 @@ Adding a displayed field:
 4. Add `appstate::<field>()` to `AppState.h` / `App.cpp`, reading the version node and returning the value.
 5. Implement the notification in each UI.
 
+### Large data *(planned)*
+
+The archpoc only has ints. For large data (audio, waveforms, note lists), read functions must not copy:
+
+- Return `std::span<const T>` into the node's storage. Swift sees it as a `RandomAccessCollection` (`count`, `map`,
+  `ForEach`) without copying the container; reading an element copies only that element.
+- A span is valid only until the next message is processed, which may reallocate the storage. Use it within one
+  `body` / `paint()` evaluation, never store it.
+- Don't return `std::vector` by value (Swift copies the whole vector) or `const T&` (unavailable in Swift).
+- For elements that are expensive to copy (strings, nested containers), provide per-element accessors (`name_at(i)`).
+
 Decided against for now, revisit when a real use case needs it:
 
 - Notifications only on real changes: they would require computing the node eagerly (losing laziness and coalescing
@@ -139,9 +170,38 @@ Interop (`src/02_archpoc_swiftui/CMakeLists.txt`, `module.modulemap`):
 - The callbacks are non-capturing closures (C function pointers), so they reach the model through `AppModel.shared`
   inside `MainActor.assumeIsolated`; `ctx` is unused.
 - Swift-only UI state (e.g. the alert being shown) is stored in the model normally, with `access`/`withMutation`.
-- `send...` methods post the upstream messages.
 
 Views read the model through `@Environment(AppModel.self)`.
+
+Sending messages: the archpoc has a `send...` method on `AppModel` per message. For the actual app, use a generic
+helper instead, called directly in views, so that adding a message costs one C++ struct and one `handle` overload and
+nothing in Swift (a generic `send(message)` can't work, Swift can't resolve a C++ overload for a generic type):
+
+```swift
+@MainActor
+func post(_ work: @escaping @MainActor () -> Void) {
+    DispatchQueue.main.async(execute: work)
+}
+
+Button("Mirror") { post { app.handle(appmsg.Mirror()) } }
+```
+
+Controls with a value (Stepper, Slider, TextField, Toggle) bind to the state with a `Binding` that reads the state and
+posts a message on change *(planned)*:
+
+```swift
+Binding(
+    get: { model.tempo },
+    set: { v in post { app.handle(appmsg.SetTempo(bpm: Int32(v))) } }
+)
+```
+
+Shutdown *(planned, the archpoc's Swift app never calls `app::quit()`)*: an `NSApplicationDelegate` adopted with
+`@NSApplicationDelegateAdaptor` calls `app::set_ui(UI())` and `app::quit()` in `applicationWillTerminate`, inside
+`MainActor.assumeIsolated`.
+
+Views that need heavy custom rendering (e.g. a waveform or spectrogram, with Metal) can be AppKit views hosted with
+`NSViewRepresentable`, reading the same state.
 
 ## JUCE frontend
 
