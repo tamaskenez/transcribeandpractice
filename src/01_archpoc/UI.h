@@ -8,7 +8,9 @@ struct UI {
 
     void (*display_alert)(void* ctx, const char* s);
 
-    // Called by the App after a message has been processed, once for each AppState field whose value changed.
+    // Called when an AppState field becomes out of date, i.e. one of its inputs changed (its value may be the same).
+    // Called while a message is being processed, so it must not read the state, only record that the field changed.
+    // Called once, then again only after the field has been read through appstate::x() etc.
     void (*x_changed)(void* ctx);
 
     void (*y_changed)(void* ctx);
