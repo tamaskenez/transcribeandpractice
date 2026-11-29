@@ -8,9 +8,56 @@ abseil/20261017.0-git.017286b
 drwav/0.13.14
 glaze/8.4.0
 fmt/12.2.0
+ffmpeg/9.0.2
 
 [generators]
 CMakeDeps
 CMakeToolchain
 
 [options]
+ffmpeg/*:shared=True
+# Libraries: only libavformat + libavcodec (+ libavutil, libswresample) are needed for decoding audio files.
+ffmpeg/*:avdevice=False
+ffmpeg/*:avfilter=False
+ffmpeg/*:swscale=False
+ffmpeg/*:with_programs=False
+# Native FFmpeg decoders/demuxers cover all our formats; no external codec libraries needed.
+# (zlib is kept: MOV/M4A compressed atoms and ID3v2 compressed frames use it.)
+ffmpeg/*:with_bzip2=False
+ffmpeg/*:with_lzma=False
+ffmpeg/*:with_libiconv=False
+ffmpeg/*:with_freetype=False
+ffmpeg/*:with_openjpeg=False
+ffmpeg/*:with_openh264=False
+ffmpeg/*:with_opus=False
+ffmpeg/*:with_vorbis=False
+ffmpeg/*:with_libx264=False
+ffmpeg/*:with_libx265=False
+ffmpeg/*:with_libvpx=False
+ffmpeg/*:with_libmp3lame=False
+ffmpeg/*:with_libfdk_aac=False
+ffmpeg/*:with_libwebp=False
+ffmpeg/*:with_ssl=False
+ffmpeg/*:with_libsvtav1=False
+ffmpeg/*:with_libaom=False
+ffmpeg/*:with_libdav1d=False
+# Apple-only options
+ffmpeg/*:with_appkit=False
+ffmpeg/*:with_avfoundation=False
+ffmpeg/*:with_coreimage=False
+ffmpeg/*:with_audiotoolbox=False
+ffmpeg/*:with_videotoolbox=False
+# Linux-only options
+ffmpeg/*:with_libalsa=False
+ffmpeg/*:with_pulse=False
+ffmpeg/*:with_vaapi=False
+ffmpeg/*:with_vdpau=False
+ffmpeg/*:with_xcb=False
+ffmpeg/*:with_xlib=False
+# Components: start from nothing and enable only what reading WAV, FLAC, OGG (Vorbis/Opus/FLAC),
+# MP3, AAC/M4A and ALAC requires.
+ffmpeg/*:disable_everything=True
+ffmpeg/*:enable_protocols=file
+ffmpeg/*:enable_demuxers=wav,flac,ogg,mp3,aac,mov
+ffmpeg/*:enable_parsers=flac,vorbis,opus,mpegaudio,aac
+ffmpeg/*:enable_decoders=pcm_u8,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le,pcm_s16be,pcm_s24be,pcm_s32be,pcm_f32be,pcm_alaw,pcm_mulaw,adpcm_ms,adpcm_ima_wav,flac,vorbis,opus,mp3,mp3float,aac,alac

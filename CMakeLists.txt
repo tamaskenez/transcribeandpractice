@@ -53,6 +53,7 @@ find_package(absl REQUIRED CONFIG)
 find_package(drwav REQUIRED CONFIG)
 find_package(glaze REQUIRED CONFIG)
 find_package(fmt REQUIRED CONFIG)
+find_package(ffmpeg REQUIRED CONFIG)
 
 # The SHA abbreviated to at least 7 characters (more if needed to be unique), with "-dirty" appended if the working
 # tree has uncommitted changes (untracked files don't count). --exclude="*": no tags, only the SHA. Captured at
@@ -83,6 +84,7 @@ add_subdirectory(_submodules/meadow)
 if(APPLE)
     add_subdirectory(prototype)
 endif()
+add_subdirectory(src/mediaio)
 add_subdirectory(src/01_archpoc)
 if(APPLE)
     add_subdirectory(src/02_archpoc_swiftui)
