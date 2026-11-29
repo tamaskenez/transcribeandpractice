@@ -6,6 +6,7 @@ struct UI {
     // Passed to each function as the first argument, the App doesn't use it otherwise.
     void* ctx;
 
+    // Called at the end of processing a message, after the state has been updated, so it may read the state.
     void (*display_alert)(void* ctx, const char* s);
 
     // Called when an AppState field becomes out of date, i.e. one of its inputs changed (its value may be the same).

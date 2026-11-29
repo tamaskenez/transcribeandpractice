@@ -3,7 +3,6 @@
 #include "UI.h"
 
 #include <meadow/cppext.h>
-#include <meadow/rse/ReactiveStateEngine.h>
 
 namespace
 {
@@ -48,34 +47,42 @@ struct AppImpl {
 
     void set_xy(int x, int y)
     {
-        as.y.set(y);
-        if (x > 100) {
-            if (ui.display_alert) {
-                ui.display_alert(ui.ctx, "x is too much.");
-            }
+        const bool x_too_much = x > appstate::max_x;
+        if (x_too_much) {
             x = 0;
         }
+        as.y.set(y);
         as.x.set(x);
+        // After the update, so the UI sees the final state.
+        if (x_too_much && ui.display_alert) {
+            ui.display_alert(ui.ctx, "x is too much.");
+        }
     }
 };
 
 namespace
 {
 unique_ptr<AppImpl> g;
+
+// The global app, which must have been initialized.
+AppImpl& the_app()
+{
+    DCHECK(g);
+    return *g;
+}
 } // namespace
 
 namespace app
 {
-bool initialize()
+void initialize()
 {
     CHECK(!g);
     g = std::make_unique<AppImpl>();
-    return true;
 }
 
 void set_ui(UI ui)
 {
-    g->ui = ui;
+    the_app().ui = ui;
 }
 
 void quit()
@@ -86,37 +93,39 @@ void quit()
 
 void handle(appmsg::SetXY msg)
 {
-    g->set_xy(msg.x, msg.y);
+    the_app().set_xy(msg.x, msg.y);
 }
 
 void handle(appmsg::Mirror)
 {
-    auto& as = g->as;
-    g->set_xy(as.y.get(), as.x.get());
+    auto& a = the_app();
+    a.set_xy(a.as.y.get(), a.as.x.get());
 }
 
 void handle(appmsg::DragBegin msg)
 {
-    auto& as = g->as;
-    g->drag = Drag{.dx = as.x.get() - msg.x, .dy = as.y.get() - msg.y};
+    auto& a = the_app();
+    a.drag = Drag{.dx = a.as.x.get() - msg.x, .dy = a.as.y.get() - msg.y};
 }
 
 void handle(appmsg::DragMove msg)
 {
-    if (!g->drag) {
+    auto& a = the_app();
+    if (!a.drag) {
         return;
     }
-    g->set_xy(std::clamp(msg.x + g->drag->dx, 0, canvas_size - 1), std::clamp(msg.y + g->drag->dy, 0, canvas_size - 1));
+    constexpr int max_pos = appstate::canvas_size - 1;
+    a.set_xy(std::clamp(msg.x + a.drag->dx, 0, max_pos), std::clamp(msg.y + a.drag->dy, 0, max_pos));
 }
 
 void handle(appmsg::DragEnd)
 {
-    g->drag.reset();
+    the_app().drag.reset();
 }
 
 const AppState& state()
 {
-    return g->as;
+    return the_app().as;
 }
 } // namespace app
 
@@ -124,18 +133,20 @@ namespace appstate
 {
 int x()
 {
-    std::ignore = g->as.x_version.get();
-    return g->as.x.get();
+    auto& as = the_app().as;
+    std::ignore = as.x_version.get();
+    return as.x.get();
 }
 
 int y()
 {
-    std::ignore = g->as.y_version.get();
-    return g->as.y.get();
+    auto& as = the_app().as;
+    std::ignore = as.y_version.get();
+    return as.y.get();
 }
 
 int sum()
 {
-    return g->as.sum.get();
+    return the_app().as.sum.get();
 }
 } // namespace appstate

@@ -34,4 +34,15 @@ An example flow of a user action, e.g. File -> Open:
 - the UI posts `appmsg::FileOpenCommand`
 - the App calls `UI::show_open_audio_file_dialog()`
 - the UI posts `appmsg::OpenAudioFile`
-- the App updates `AppState` and the UI gets notified in some way, to be decided.
+- the App updates `AppState` and the UI gets notified, see below.
+
+### Notifications of AppState changes
+
+The AppState is built of reactive nodes (meadow's ReactiveStateEngine). The UI gets one notification per field it
+displays (e.g. `UI::x_changed`) through the node's out-of-date observer:
+
+- It means "out of date": an input of the field changed, the value itself may be the same.
+- It's sent once, then again only after the UI has read the field. A UI that displays a field reads it anyway.
+- It's sent while the message is being processed, so the UI must not read the state in the callback, only record that
+  the field changed and read it later (e.g. SwiftUI's `ObservationRegistrar.withMutation`, which re-evaluates the
+  views that use the field).

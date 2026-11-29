@@ -77,11 +77,11 @@ protected:
 
 TEST(ArchPocNoFixture, initialize_and_quit)
 {
-    EXPECT_TRUE(app::initialize());
+    app::initialize();
     EXPECT_EQ(appstate::x(), 100);
     app::quit();
     // Can be initialized again after quit.
-    EXPECT_TRUE(app::initialize());
+    app::initialize();
     app::quit();
 }
 
@@ -120,22 +120,42 @@ TEST_F(ArchPoc, set_xy_within_limit)
 
 TEST_F(ArchPoc, set_xy_at_limit_does_not_alert)
 {
-    app::handle(appmsg::SetXY{.x = 100, .y = 1});
-    EXPECT_EQ(appstate::x(), 100);
+    app::handle(appmsg::SetXY{.x = appstate::max_x, .y = 1});
+    EXPECT_EQ(appstate::x(), appstate::max_x);
     EXPECT_EQ(appstate::y(), 1);
-    EXPECT_EQ(appstate::sum(), 101);
+    EXPECT_EQ(appstate::sum(), appstate::max_x + 1);
     EXPECT_TRUE(ui.alerts.empty());
 }
 
 TEST_F(ArchPoc, set_xy_over_limit_alerts_and_resets_x)
 {
-    app::handle(appmsg::SetXY{.x = 101, .y = 5});
+    app::handle(appmsg::SetXY{.x = appstate::max_x + 1, .y = 5});
     EXPECT_EQ(appstate::x(), 0);
     EXPECT_EQ(appstate::y(), 5);
     // sum is computed from the reset x, not the requested one.
     EXPECT_EQ(appstate::sum(), 5);
     ASSERT_EQ(ui.alerts.size(), 1u);
     EXPECT_EQ(ui.alerts[0], "x is too much.");
+}
+
+TEST_F(ArchPoc, alert_sees_updated_state)
+{
+    struct Seen {
+        int x, y, sum;
+    };
+    Seen seen{};
+    app::set_ui(
+      UI{
+        .ctx = &seen,
+        .display_alert = [](void* ctx, const char*) {
+            *static_cast<Seen*>(ctx) = Seen{.x = appstate::x(), .y = appstate::y(), .sum = appstate::sum()};
+        },
+      }
+    );
+    app::handle(appmsg::SetXY{.x = appstate::max_x + 1, .y = 5});
+    EXPECT_EQ(seen.x, 0);
+    EXPECT_EQ(seen.y, 5);
+    EXPECT_EQ(seen.sum, 5);
 }
 
 TEST_F(ArchPoc, set_ui_replaces_previous_ui)
@@ -298,7 +318,7 @@ TEST_F(ArchPoc, drag_clamps_to_canvas)
     app::handle(appmsg::DragBegin{.x = 50, .y = 50});
     app::handle(appmsg::DragMove{.x = -20, .y = 1000});
     EXPECT_EQ(appstate::x(), 0);
-    EXPECT_EQ(appstate::y(), canvas_size - 1);
+    EXPECT_EQ(appstate::y(), appstate::canvas_size - 1);
 }
 
 TEST_F(ArchPoc, drag_applies_set_xy_rules)

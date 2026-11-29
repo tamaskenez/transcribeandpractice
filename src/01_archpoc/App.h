@@ -9,7 +9,8 @@ struct AppState;
 
 namespace app
 {
-bool initialize();
+// Must be called before any other function, and not again until quit().
+void initialize();
 void set_ui(UI ui);
 void quit();
 
