@@ -1,14 +1,14 @@
 #pragma once
 
+#include "UI.h"
 #include "appmsg.h"
 
 struct AppState;
-class UI;
 
 namespace app
 {
 bool initialize();
-void set_ui(UI*);
+void set_ui(UI ui);
 void quit();
 
 void handle(appmsg::SetXY x);

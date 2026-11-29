@@ -1,4 +1,4 @@
-import ArchPocShell
+import ArchPoc
 import SwiftUI
 
 struct ContentView: View {

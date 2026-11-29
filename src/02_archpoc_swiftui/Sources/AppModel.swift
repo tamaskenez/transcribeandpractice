@@ -1,9 +1,9 @@
-import ArchPocShell
+import ArchPoc
 import Foundation
 import Observation
 
 // Observable view of the C++ AppState, with no copy of its own: the getters read straight from the C++ state.
-// The App notifies changes per field through the UI interface (x_changed etc., forwarded by AppShell). Those only
+// The App notifies changes per field through the UI function pointers (x_changed etc.). Those only
 // tell the registrar that the field changed, which invalidates the views that read it. The value is read again only
 // when such a view is re-evaluated.
 // Upstream messages are posted asynchronously to the main queue.
@@ -44,7 +44,8 @@ final class AppModel: Observable {
     }
 
     private init() {
-        start_app_shell(UICallbacks(
+        app.initialize()
+        app.set_ui(UI(
             display_alert: { s in
                 let message = String(cString: s!)
                 MainActor.assumeIsolated { AppModel.shared.alertMessage = message }

@@ -9,50 +9,55 @@
 
 namespace
 {
-class FakeUI : public UI
-{
-public:
+// Records the UI calls. The UI function pointers can't capture, so they record into `g_recorder`.
+struct Recorder {
     std::vector<std::string> alerts;
     std::vector<std::string> changes;
-
-    void display_alert(const char* s) override
-    {
-        alerts.emplace_back(s);
-    }
-
-    void x_changed() override
-    {
-        changes.emplace_back("x");
-    }
-
-    void y_changed() override
-    {
-        changes.emplace_back("y");
-    }
-
-    void sum_changed() override
-    {
-        changes.emplace_back("sum");
-    }
 };
+
+Recorder* g_recorder{};
+
+UI recording_ui()
+{
+    return UI{
+      .display_alert =
+        [](const char* s) {
+            g_recorder->alerts.emplace_back(s);
+        },
+      .x_changed =
+        [] {
+            g_recorder->changes.emplace_back("x");
+        },
+      .y_changed =
+        [] {
+            g_recorder->changes.emplace_back("y");
+        },
+      .sum_changed =
+        [] {
+            g_recorder->changes.emplace_back("sum");
+        },
+    };
+}
 
 using Changes = std::vector<std::string>;
 
-// Initializes the global app with a FakeUI for the duration of a test.
+// Initializes the global app with a recording UI for the duration of a test.
 class ArchPoc : public ::testing::Test
 {
 protected:
-    FakeUI ui;
+    Recorder ui;
 
     void SetUp() override
     {
+        g_recorder = &ui;
         app::initialize();
-        app::set_ui(&ui);
+        app::set_ui(recording_ui());
     }
 
     void TearDown() override
     {
         app::quit();
+        g_recorder = nullptr;
     }
 };
 } // namespace
@@ -123,11 +128,26 @@ TEST_F(ArchPoc, set_xy_over_limit_alerts_and_resets_x)
 
 TEST_F(ArchPoc, set_ui_replaces_previous_ui)
 {
-    FakeUI ui2;
-    app::set_ui(&ui2);
+    static int alerts2 = 0;
+    alerts2 = 0;
+    app::set_ui(UI{.display_alert = [](const char*) {
+        ++alerts2;
+    }});
     app::handle(appmsg::SetXY{.x = 1000, .y = 0});
     EXPECT_TRUE(ui.alerts.empty());
-    EXPECT_EQ(ui2.alerts.size(), 1u);
+    EXPECT_TRUE(ui.changes.empty());
+    EXPECT_EQ(alerts2, 1);
+}
+
+TEST_F(ArchPoc, null_ui_pointers_are_skipped)
+{
+    app::set_ui(UI{.x_changed = [] {
+        g_recorder->changes.emplace_back("x");
+    }});
+    // x, y and sum change and there's an alert, but only x_changed is provided.
+    app::handle(appmsg::SetXY{.x = 1000, .y = 3});
+    EXPECT_EQ(ui.changes, (Changes{"x"}));
+    EXPECT_TRUE(ui.alerts.empty());
 }
 
 TEST_F(ArchPoc, mirror_swaps_x_and_y)
@@ -179,19 +199,14 @@ TEST_F(ArchPoc, mirror_notifies_x_and_y_but_not_sum)
 
 TEST_F(ArchPoc, notifications_are_sent_after_state_is_updated)
 {
-    struct CheckingUI : FakeUI {
-        AppState seen{};
-        void sum_changed() override
-        {
-            seen = app::state();
-        }
-    };
-    CheckingUI checking_ui;
-    app::set_ui(&checking_ui);
+    static AppState seen{};
+    app::set_ui(UI{.sum_changed = [] {
+        seen = app::state();
+    }});
     app::handle(appmsg::SetXY{.x = 101, .y = 7});
-    EXPECT_EQ(checking_ui.seen.x, 0);
-    EXPECT_EQ(checking_ui.seen.y, 7);
-    EXPECT_EQ(checking_ui.seen.sum, 7);
+    EXPECT_EQ(seen.x, 0);
+    EXPECT_EQ(seen.y, 7);
+    EXPECT_EQ(seen.sum, 7);
 }
 
 TEST_F(ArchPoc, drag_keeps_grab_offset)
@@ -260,7 +275,7 @@ TEST_F(ArchPoc, quit_and_initialize_resets_drag)
     app::handle(appmsg::DragBegin{.x = 100, .y = 100});
     app::quit();
     app::initialize();
-    app::set_ui(&ui);
+    app::set_ui(recording_ui());
     app::handle(appmsg::DragMove{.x = 10, .y = 10});
     EXPECT_EQ(app::state().x, 100);
 }

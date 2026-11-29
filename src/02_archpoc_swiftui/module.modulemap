@@ -1,0 +1,9 @@
+// Exposes the C++ API of the App to Swift as `import ArchPoc`.
+module ArchPoc {
+    header "../01_archpoc/appmsg.h"
+    header "../01_archpoc/AppState.h"
+    header "../01_archpoc/UI.h"
+    header "../01_archpoc/App.h"
+    requires cplusplus
+    export *
+}

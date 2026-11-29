@@ -14,7 +14,7 @@ struct Drag {
 
 struct AppImpl {
     AppState as;
-    UI* ui{};
+    UI ui{};
 
     // Transient interaction state, not part of AppState.
     optional<Drag> drag;
@@ -24,8 +24,8 @@ struct AppImpl {
         as.x = x;
         as.y = y;
         if (as.x > 100) {
-            if (ui) {
-                ui->display_alert("x is too much.");
+            if (ui.display_alert) {
+                ui.display_alert("x is too much.");
             }
             as.x = 0;
         }
@@ -48,19 +48,16 @@ struct Notifier {
 
     ~Notifier()
     {
-        auto* ui = g->ui;
-        if (!ui) {
-            return;
+        const auto& ui = g->ui;
+        const auto& as = g->as;
+        if (as.x != old.x && ui.x_changed) {
+            ui.x_changed();
         }
-        auto& as = g->as;
-        if (as.x != old.x) {
-            ui->x_changed();
+        if (as.y != old.y && ui.y_changed) {
+            ui.y_changed();
         }
-        if (as.y != old.y) {
-            ui->y_changed();
-        }
-        if (as.sum != old.sum) {
-            ui->sum_changed();
+        if (as.sum != old.sum && ui.sum_changed) {
+            ui.sum_changed();
         }
     }
 };
@@ -75,7 +72,7 @@ bool initialize()
     return true;
 }
 
-void set_ui(UI* ui)
+void set_ui(UI ui)
 {
     g->ui = ui;
 }

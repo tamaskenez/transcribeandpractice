@@ -1,14 +1,12 @@
 #pragma once
 
-class UI
-{
-public:
-    virtual void display_alert(const char* s) = 0;
+// The UI as seen by the App: plain C function pointers, so that a UI written in another language (e.g. Swift) can
+// provide them directly. A null pointer means the UI doesn't handle that call.
+struct UI {
+    void (*display_alert)(const char* s);
 
     // Called by the App after a message has been processed, once for each AppState field whose value changed.
-    virtual void x_changed() = 0;
-    virtual void y_changed() = 0;
-    virtual void sum_changed() = 0;
-
-    virtual ~UI() = default;
+    void (*x_changed)();
+    void (*y_changed)();
+    void (*sum_changed)();
 };
