@@ -9,36 +9,36 @@
 
 namespace
 {
-// Records the UI calls. Passed to the UI functions as `context`.
+// Records the UI calls. Passed to the UI functions as `ctx`.
 struct Recorder {
     std::vector<std::string> alerts;
     std::vector<std::string> changes;
 };
 
-Recorder& recorder(void* context)
+Recorder& recorder(void* ctx)
 {
-    return *static_cast<Recorder*>(context);
+    return *static_cast<Recorder*>(ctx);
 }
 
 UI recording_ui(Recorder* r)
 {
     return UI{
-      .context = r,
+      .ctx = r,
       .display_alert =
-        [](void* context, const char* s) {
-            recorder(context).alerts.emplace_back(s);
+        [](void* ctx, const char* s) {
+            recorder(ctx).alerts.emplace_back(s);
         },
       .x_changed =
-        [](void* context) {
-            recorder(context).changes.emplace_back("x");
+        [](void* ctx) {
+            recorder(ctx).changes.emplace_back("x");
         },
       .y_changed =
-        [](void* context) {
-            recorder(context).changes.emplace_back("y");
+        [](void* ctx) {
+            recorder(ctx).changes.emplace_back("y");
         },
       .sum_changed =
-        [](void* context) {
-            recorder(context).changes.emplace_back("sum");
+        [](void* ctx) {
+            recorder(ctx).changes.emplace_back("sum");
         },
     };
 }
@@ -133,9 +133,9 @@ TEST_F(ArchPoc, set_ui_replaces_previous_ui)
     int alerts2 = 0;
     app::set_ui(
       UI{
-        .context = &alerts2,
-        .display_alert = [](void* context, const char*) {
-            ++*static_cast<int*>(context);
+        .ctx = &alerts2,
+        .display_alert = [](void* ctx, const char*) {
+            ++*static_cast<int*>(ctx);
         },
       }
     );
@@ -151,9 +151,9 @@ TEST_F(ArchPoc, null_ui_pointers_are_skipped)
     std::ignore = app::state().x_version.get(); // Read to make it up-to-date.
     app::set_ui(
       UI{
-        .context = &ui,
-        .x_changed = [](void* context) {
-            recorder(context).changes.emplace_back("x");
+        .ctx = &ui,
+        .x_changed = [](void* ctx) {
+            recorder(ctx).changes.emplace_back("x");
         },
       }
     );
@@ -217,10 +217,10 @@ TEST_F(ArchPoc, notifications_are_sent_after_state_is_updated)
     } seen{};
     app::set_ui(
       UI{
-        .context = &seen,
-        .sum_changed = [](void* context) {
+        .ctx = &seen,
+        .sum_changed = [](void* ctx) {
             const auto& as = app::state();
-            *static_cast<Seen*>(context) = Seen{.x = as.x.get(), .y = as.y.get(), .sum = as.sum.get()};
+            *static_cast<Seen*>(ctx) = Seen{.x = as.x.get(), .y = as.y.get(), .sum = as.sum.get()};
         },
       }
     );

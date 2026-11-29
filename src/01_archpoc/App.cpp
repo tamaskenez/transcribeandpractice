@@ -25,14 +25,14 @@ struct AppImpl {
         as.x_version.register_version(as.x);
         as.x_version.register_out_of_date_observer([this] {
             if (ui.x_changed) {
-                ui.x_changed(ui.context);
+                ui.x_changed(ui.ctx);
             }
         });
 
         as.y_version.register_version(as.y);
         as.y_version.register_out_of_date_observer([this] {
             if (ui.y_changed) {
-                ui.y_changed(ui.context);
+                ui.y_changed(ui.ctx);
             }
         });
 
@@ -41,7 +41,7 @@ struct AppImpl {
         });
         as.sum.register_out_of_date_observer([this] {
             if (ui.sum_changed) {
-                ui.sum_changed(ui.context);
+                ui.sum_changed(ui.ctx);
             }
         });
     }
@@ -51,7 +51,7 @@ struct AppImpl {
         as.y.set(y);
         if (x > 100) {
             if (ui.display_alert) {
-                ui.display_alert(ui.context, "x is too much.");
+                ui.display_alert(ui.ctx, "x is too much.");
             }
             x = 0;
         }

@@ -47,7 +47,7 @@ final class AppModel: Observable {
         app.initialize()
         // The callbacks reach the model through AppModel.shared, so no context is needed.
         app.set_ui(UI(
-            context: nil,
+            ctx: nil,
             display_alert: { _, s in
                 let message = String(cString: s!)
                 MainActor.assumeIsolated { AppModel.shared.alertMessage = message }
