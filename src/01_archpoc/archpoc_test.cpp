@@ -14,12 +14,30 @@ class FakeUI : public UI
 {
 public:
     std::vector<std::string> alerts;
+    std::vector<std::string> changes;
 
     void display_alert(const char* s) override
     {
         alerts.emplace_back(s);
     }
+
+    void x_changed() override
+    {
+        changes.emplace_back("x");
+    }
+
+    void y_changed() override
+    {
+        changes.emplace_back("y");
+    }
+
+    void sum_changed() override
+    {
+        changes.emplace_back("sum");
+    }
 };
+
+using Changes = std::vector<std::string>;
 
 // Owns a global app for the duration of a test and unregisters it before destruction.
 struct GlobalApp {
@@ -189,4 +207,64 @@ TEST(ArchPoc, global_send_to_app_reaches_global_app)
     EXPECT_EQ(get_app_state().x, 0);
     EXPECT_EQ(get_app_state().sum, 0);
     EXPECT_EQ(ui.alerts.size(), 1u);
+}
+
+TEST(ArchPoc, set_xy_notifies_changed_fields_only)
+{
+    FakeUI ui;
+    auto a = make_app_for_cpp(false);
+    a->set_ui(&ui);
+    a->receive(msg::SetXY{.x = 100, .y = 5});
+    EXPECT_EQ(ui.changes, (Changes{"y", "sum"}));
+    ui.changes.clear();
+    a->receive(msg::SetXY{.x = 50, .y = 55});
+    EXPECT_EQ(ui.changes, (Changes{"x", "y"}));
+    ui.changes.clear();
+    a->receive(msg::SetXY{.x = 50, .y = 55});
+    EXPECT_TRUE(ui.changes.empty());
+}
+
+TEST(ArchPoc, mirror_notifies_x_and_y_but_not_sum)
+{
+    FakeUI ui;
+    auto a = make_app_for_cpp(false);
+    a->set_ui(&ui);
+    a->receive(msg::SetXY{.x = 1, .y = 2});
+    ui.changes.clear();
+    a->receive(msg::Mirror{});
+    EXPECT_EQ(ui.changes, (Changes{"x", "y"}));
+    ui.changes.clear();
+    a->receive(msg::SetXY{.x = 3, .y = 3});
+    ui.changes.clear();
+    a->receive(msg::Mirror{});
+    EXPECT_TRUE(ui.changes.empty());
+}
+
+TEST(ArchPoc, notifications_are_sent_after_state_is_updated)
+{
+    struct CheckingUI : FakeUI {
+        const AppForCpp* app{};
+        AppState seen{};
+        void sum_changed() override
+        {
+            seen = app->app_state();
+        }
+    };
+    CheckingUI ui;
+    auto a = make_app_for_cpp(false);
+    ui.app = a.get();
+    a->set_ui(&ui);
+    a->receive(msg::SetXY{.x = 101, .y = 7});
+    EXPECT_EQ(ui.seen.x, 0);
+    EXPECT_EQ(ui.seen.y, 7);
+    EXPECT_EQ(ui.seen.sum, 7);
+}
+
+TEST(ArchPoc, global_send_to_app_notifies_ui)
+{
+    FakeUI ui;
+    GlobalApp g;
+    g.app->set_ui(&ui);
+    send_to_app(msg::SetXY{.x = 4, .y = 9});
+    EXPECT_EQ(ui.changes, (Changes{"x", "y", "sum"}));
 }

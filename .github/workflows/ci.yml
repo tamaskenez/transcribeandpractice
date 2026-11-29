@@ -72,7 +72,7 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          for target in archpoc archpoc_test; do
+          for target in archpoc_app archpoc_test; do
             cmake --build _b --config $BUILD_CONFIG --target $target -j
           done
 

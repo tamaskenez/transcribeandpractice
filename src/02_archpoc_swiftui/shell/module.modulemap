@@ -1,0 +1,9 @@
+// Exposes the C++ API of the shell and the App to Swift as `import ArchPocShell`.
+module ArchPocShell {
+    header "../../01_archpoc/msg.h"
+    header "../../01_archpoc/AppState.h"
+    header "../../01_archpoc/app_global.h"
+    header "AppShell.h"
+    requires cplusplus
+    export *
+}

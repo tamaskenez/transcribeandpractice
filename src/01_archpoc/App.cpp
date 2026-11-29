@@ -26,7 +26,7 @@ struct AppImpl : AppForCpp {
         DCHECK(!g_app);
     }
 
-    void receive(const msg::SetXY& msg)
+    void handle(const msg::SetXY& msg)
     {
         as.x = msg.x;
         as.y = msg.y;
@@ -37,19 +37,38 @@ struct AppImpl : AppForCpp {
         as.sum = as.x + as.y;
     }
 
-    void receive(const msg::Mirror&)
+    void handle(const msg::Mirror&)
     {
         std::swap(as.x, as.y);
+        as.sum = as.x + as.y;
+    }
+
+    void notify_changes(const AppState& old) const
+    {
+        if (!ui) {
+            return;
+        }
+        if (as.x != old.x) {
+            ui->x_changed();
+        }
+        if (as.y != old.y) {
+            ui->y_changed();
+        }
+        if (as.sum != old.sum) {
+            ui->sum_changed();
+        }
     }
 
     void receive(const msg::V& x) override
     {
+        const AppState old = as;
         std::visit(
           [this](auto&& ax) {
-              receive(ax);
+              handle(ax);
           },
           x
         );
+        notify_changes(old);
     }
 
     NODIS const AppState& app_state() const override
