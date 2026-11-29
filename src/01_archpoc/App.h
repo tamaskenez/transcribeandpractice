@@ -7,25 +7,17 @@
 struct AppState;
 class UI;
 
-class App
+namespace app
 {
-public:
-    virtual void set_ui(UI*) = 0;
-    virtual ~App() = default;
-};
+bool initialize();
+void set_ui(UI*);
+void quit();
 
-#if !defined(__swift__)
-class AppForCpp : public App
-{
-public:
-    [[nodiscard]] virtual const AppState& app_state() const = 0;
+void handle(msg::SetXY x);
+void handle(msg::Mirror);
+void handle(msg::DragBegin);
+void handle(msg::DragMove);
+void handle(msg::DragEnd);
 
-    virtual void receive(const msg::V& x) = 0;
-};
-
-std::unique_ptr<App> make_app(bool set_as_global);
-
-std::unique_ptr<AppForCpp> make_app_for_cpp(bool set_as_global);
-#endif
-
-void forget_global_app();
+const AppState& state();
+} // namespace app

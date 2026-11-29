@@ -4,8 +4,8 @@
 // in Swift. Swift can't subclass the C++ `UI` interface, so the UI is passed in as a table of C function pointers.
 // This header (and what it includes) is the C++ API visible from Swift, see module.modulemap.
 
+#include "App.h"
 #include "AppState.h"
-#include "app_global.h"
 
 struct UICallbacks {
     void (*display_alert)(const char* s);

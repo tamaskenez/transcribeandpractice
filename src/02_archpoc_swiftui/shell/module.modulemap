@@ -2,7 +2,7 @@
 module ArchPocShell {
     header "../../01_archpoc/msg.h"
     header "../../01_archpoc/AppState.h"
-    header "../../01_archpoc/app_global.h"
+    header "../../01_archpoc/App.h"
     header "AppShell.h"
     requires cplusplus
     export *

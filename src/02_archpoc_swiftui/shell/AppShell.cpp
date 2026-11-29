@@ -40,7 +40,6 @@ private:
 };
 
 struct Shell {
-    unique_ptr<App> app;
     CallbackUI ui;
 };
 
@@ -50,14 +49,15 @@ Shell* g_shell{};
 void start_app_shell(UICallbacks callbacks)
 {
     CHECK(!g_shell);
-    g_shell = new Shell{.app = make_app(true), .ui = CallbackUI(callbacks)};
-    g_shell->app->set_ui(&g_shell->ui);
+    app::initialize();
+    g_shell = new Shell{.ui = CallbackUI(callbacks)};
+    app::set_ui(&g_shell->ui);
 }
 
 void stop_app_shell()
 {
     CHECK(g_shell);
-    forget_global_app();
     delete g_shell;
     g_shell = nullptr;
+    app::quit();
 }

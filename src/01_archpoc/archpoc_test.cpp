@@ -268,3 +268,91 @@ TEST(ArchPoc, global_send_to_app_notifies_ui)
     send_to_app(msg::SetXY{.x = 4, .y = 9});
     EXPECT_EQ(ui.changes, (Changes{"x", "y", "sum"}));
 }
+
+TEST(ArchPoc, drag_keeps_grab_offset)
+{
+    FakeUI ui;
+    auto a = make_app_for_cpp(false);
+    a->set_ui(&ui);
+    a->receive(msg::SetXY{.x = 50, .y = 60});
+    // Grab the circle 3 right and 4 below its center.
+    a->receive(msg::DragBegin{.x = 53, .y = 64});
+    EXPECT_EQ(a->app_state().x, 50);
+    EXPECT_EQ(a->app_state().y, 60);
+    a->receive(msg::DragMove{.x = 43, .y = 84});
+    EXPECT_EQ(a->app_state().x, 40);
+    EXPECT_EQ(a->app_state().y, 80);
+    EXPECT_EQ(a->app_state().sum, 120);
+    a->receive(msg::DragEnd{});
+    EXPECT_EQ(a->app_state().x, 40);
+    EXPECT_EQ(a->app_state().y, 80);
+}
+
+TEST(ArchPoc, drag_move_without_drag_is_ignored)
+{
+    FakeUI ui;
+    auto a = make_app_for_cpp(false);
+    a->set_ui(&ui);
+    a->receive(msg::DragMove{.x = 10, .y = 10});
+    EXPECT_EQ(a->app_state().x, 100);
+    EXPECT_EQ(a->app_state().y, 100);
+
+    a->receive(msg::DragBegin{.x = 100, .y = 100});
+    a->receive(msg::DragEnd{});
+    a->receive(msg::DragMove{.x = 10, .y = 10});
+    EXPECT_EQ(a->app_state().x, 100);
+    EXPECT_EQ(a->app_state().y, 100);
+    EXPECT_TRUE(ui.changes.empty());
+}
+
+TEST(ArchPoc, drag_clamps_to_canvas)
+{
+    FakeUI ui;
+    auto a = make_app_for_cpp(false);
+    a->set_ui(&ui);
+    a->receive(msg::SetXY{.x = 50, .y = 50});
+    a->receive(msg::DragBegin{.x = 50, .y = 50});
+    a->receive(msg::DragMove{.x = -20, .y = 1000});
+    EXPECT_EQ(a->app_state().x, 0);
+    EXPECT_EQ(a->app_state().y, canvas_size - 1);
+}
+
+TEST(ArchPoc, drag_applies_set_xy_rules)
+{
+    FakeUI ui;
+    auto a = make_app_for_cpp(false);
+    a->set_ui(&ui);
+    a->receive(msg::SetXY{.x = 90, .y = 50});
+    a->receive(msg::DragBegin{.x = 90, .y = 50});
+    a->receive(msg::DragMove{.x = 120, .y = 50});
+    EXPECT_EQ(a->app_state().x, 0);
+    EXPECT_EQ(a->app_state().y, 50);
+    EXPECT_EQ(a->app_state().sum, 50);
+    ASSERT_EQ(ui.alerts.size(), 1u);
+    // The grab offset is relative to the drag start, the reset doesn't affect it.
+    a->receive(msg::DragMove{.x = 80, .y = 50});
+    EXPECT_EQ(a->app_state().x, 80);
+}
+
+TEST(ArchPoc, drag_notifies_changes)
+{
+    FakeUI ui;
+    auto a = make_app_for_cpp(false);
+    a->set_ui(&ui);
+    a->receive(msg::DragBegin{.x = 100, .y = 100});
+    EXPECT_TRUE(ui.changes.empty());
+    a->receive(msg::DragMove{.x = 90, .y = 100});
+    EXPECT_EQ(ui.changes, (Changes{"x", "sum"}));
+}
+
+TEST(ArchPoc, global_send_to_app_drag)
+{
+    FakeUI ui;
+    GlobalApp g;
+    g.app->set_ui(&ui);
+    send_to_app(msg::DragBegin{.x = 100, .y = 100});
+    send_to_app(msg::DragMove{.x = 10, .y = 20});
+    send_to_app(msg::DragEnd{});
+    EXPECT_EQ(get_app_state().x, 10);
+    EXPECT_EQ(get_app_state().y, 20);
+}

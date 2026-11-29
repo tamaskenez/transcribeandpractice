@@ -18,17 +18,17 @@ final class AppModel: Observable {
 
     var x: Int {
         registrar.access(self, keyPath: \.x)
-        return Int(get_app_state().pointee.x)
+        return Int(app.state().pointee.x)
     }
 
     var y: Int {
         registrar.access(self, keyPath: \.y)
-        return Int(get_app_state().pointee.y)
+        return Int(app.state().pointee.y)
     }
 
     var sum: Int {
         registrar.access(self, keyPath: \.sum)
-        return Int(get_app_state().pointee.sum)
+        return Int(app.state().pointee.sum)
     }
 
     // Swift-only UI state.
@@ -60,12 +60,21 @@ final class AppModel: Observable {
         registrar.withMutation(of: self, keyPath: keyPath) {}
     }
 
-    func sendSetXY(x: Int, y: Int) {
-        let m = ArchPocShell.msg.SetXY(x: Int32(x), y: Int32(y))
-        DispatchQueue.main.async { send_to_app(m) }
+    func sendDragBegin(_ p: CGPoint) {
+        let m = ArchPocShell.msg.DragBegin(x: Int32(p.x.rounded()), y: Int32(p.y.rounded()))
+        DispatchQueue.main.async { app.handle(m) }
+    }
+
+    func sendDragMove(_ p: CGPoint) {
+        let m = ArchPocShell.msg.DragMove(x: Int32(p.x.rounded()), y: Int32(p.y.rounded()))
+        DispatchQueue.main.async { app.handle(m) }
+    }
+
+    func sendDragEnd() {
+        DispatchQueue.main.async { app.handle(ArchPocShell.msg.DragEnd()) }
     }
 
     func sendMirror() {
-        DispatchQueue.main.async { send_to_app(ArchPocShell.msg.Mirror()) }
+        DispatchQueue.main.async { app.handle(ArchPocShell.msg.Mirror()) }
     }
 }

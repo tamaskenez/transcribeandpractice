@@ -1,7 +1,6 @@
 #include "App.h"
 #include "AppState.h"
 #include "UI.h"
-#include "app_global.h"
 
 #include <meadow/cppext.h>
 
@@ -9,45 +8,53 @@ struct AppImpl;
 
 namespace
 {
-AppImpl* g_app{};
-}
+struct Drag {
+    // Circle position minus pointer position at DragBegin.
+    int dx, dy;
+};
+} // namespace
 
-struct AppImpl : AppForCpp {
+struct AppImpl {
     AppState as;
     UI* ui{};
 
-    void set_ui(UI* ui_arg) override
-    {
-        ui = ui_arg;
-    }
+    // Transient interaction state, not part of AppState.
+    optional<Drag> drag;
 
-    ~AppImpl() override
+    void set_xy(int x, int y)
     {
-        DCHECK(!g_app);
-    }
-
-    void handle(const msg::SetXY& msg)
-    {
-        as.x = msg.x;
-        as.y = msg.y;
+        as.x = x;
+        as.y = y;
         if (as.x > 100) {
-            ui->display_alert("x is too much.");
+            if (ui) {
+                ui->display_alert("x is too much.");
+            }
             as.x = 0;
         }
         as.sum = as.x + as.y;
     }
+};
 
-    void handle(const msg::Mirror&)
+namespace
+{
+unique_ptr<AppImpl> g;
+
+// Temporary, until we introduce rse::ReactiveStateEngine
+struct Notifier {
+    AppState old;
+
+    Notifier()
+        : old(g->as)
     {
-        std::swap(as.x, as.y);
-        as.sum = as.x + as.y;
     }
 
-    void notify_changes(const AppState& old) const
+    ~Notifier()
     {
+        auto* ui = g->ui;
         if (!ui) {
             return;
         }
+        auto& as = g->as;
         if (as.x != old.x) {
             ui->x_changed();
         }
@@ -58,56 +65,67 @@ struct AppImpl : AppForCpp {
             ui->sum_changed();
         }
     }
-
-    void receive(const msg::V& x) override
-    {
-        const AppState old = as;
-        std::visit(
-          [this](auto&& ax) {
-              handle(ax);
-          },
-          x
-        );
-        notify_changes(old);
-    }
-
-    NODIS const AppState& app_state() const override
-    {
-        return as;
-    }
 };
+} // namespace
 
-unique_ptr<AppForCpp> make_app_for_cpp(bool set_as_global)
+namespace app
 {
-    auto a = std::make_unique<AppImpl>();
-    if (set_as_global) {
-        CHECK(!g_app);
-        g_app = a.get();
+bool initialize()
+{
+    CHECK(!g);
+    g = std::make_unique<AppImpl>();
+    return true;
+}
+
+void set_ui(UI* ui)
+{
+    g->ui = ui;
+}
+
+void quit()
+{
+    DCHECK(g);
+    g.reset();
+}
+
+void handle(msg::SetXY msg)
+{
+    Notifier notifier;
+    g->set_xy(msg.x, msg.y);
+}
+
+void handle(msg::Mirror)
+{
+    Notifier notifier;
+    auto& as = g->as;
+    std::swap(as.x, as.y);
+    as.sum = as.x + as.y;
+}
+
+void handle(msg::DragBegin msg)
+{
+    Notifier notifier;
+    auto& as = g->as;
+    g->drag = Drag{.dx = as.x - msg.x, .dy = as.y - msg.y};
+}
+
+void handle(msg::DragMove msg)
+{
+    Notifier notifier;
+    if (!g->drag) {
+        return;
     }
-    return a;
+    g->set_xy(std::clamp(msg.x + g->drag->dx, 0, canvas_size - 1), std::clamp(msg.y + g->drag->dy, 0, canvas_size - 1));
 }
 
-unique_ptr<App> make_app(bool set_as_global)
+void handle(msg::DragEnd)
 {
-    return make_app_for_cpp(set_as_global);
+    Notifier notifier;
+    g->drag.reset();
 }
 
-void forget_global_app()
+const AppState& state()
 {
-    g_app = nullptr;
+    return g->as;
 }
-
-void send_to_app(msg::SetXY x)
-{
-    g_app->receive(x);
-}
-
-void send_to_app(msg::Mirror x)
-{
-    g_app->receive(x);
-}
-
-const AppState& get_app_state()
-{
-    return g_app->as;
-}
+} // namespace app
