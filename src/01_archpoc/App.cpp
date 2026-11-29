@@ -3,6 +3,7 @@
 #include "UI.h"
 
 #include <meadow/cppext.h>
+#include <meadow/rse/ReactiveStateEngine.h>
 
 namespace
 {
@@ -19,48 +20,48 @@ struct AppImpl {
     // Transient interaction state, not part of AppState.
     optional<Drag> drag;
 
+    AppImpl()
+    {
+        as.x_version.register_version(as.x);
+        as.x_version.register_out_of_date_observer([this] {
+            if (ui.x_changed) {
+                ui.x_changed(ui.context);
+            }
+        });
+
+        as.y_version.register_version(as.y);
+        as.y_version.register_out_of_date_observer([this] {
+            if (ui.y_changed) {
+                ui.y_changed(ui.context);
+            }
+        });
+
+        as.sum.register_updater([this] {
+            return as.x.get() + as.y.get();
+        });
+        as.sum.register_out_of_date_observer([this] {
+            if (ui.sum_changed) {
+                ui.sum_changed(ui.context);
+            }
+        });
+    }
+
     void set_xy(int x, int y)
     {
-        as.x = x;
-        as.y = y;
-        if (as.x > 100) {
+        as.y.set(y);
+        if (x > 100) {
             if (ui.display_alert) {
-                ui.display_alert("x is too much.");
+                ui.display_alert(ui.context, "x is too much.");
             }
-            as.x = 0;
+            x = 0;
         }
-        as.sum = as.x + as.y;
+        as.x.set(x);
     }
 };
 
 namespace
 {
 unique_ptr<AppImpl> g;
-
-// Temporary, until we introduce rse::ReactiveStateEngine
-struct Notifier {
-    AppState old;
-
-    Notifier()
-        : old(g->as)
-    {
-    }
-
-    ~Notifier()
-    {
-        const auto& ui = g->ui;
-        const auto& as = g->as;
-        if (as.x != old.x && ui.x_changed) {
-            ui.x_changed();
-        }
-        if (as.y != old.y && ui.y_changed) {
-            ui.y_changed();
-        }
-        if (as.sum != old.sum && ui.sum_changed) {
-            ui.sum_changed();
-        }
-    }
-};
 } // namespace
 
 namespace app
@@ -85,28 +86,23 @@ void quit()
 
 void handle(appmsg::SetXY msg)
 {
-    Notifier notifier;
     g->set_xy(msg.x, msg.y);
 }
 
 void handle(appmsg::Mirror)
 {
-    Notifier notifier;
     auto& as = g->as;
-    std::swap(as.x, as.y);
-    as.sum = as.x + as.y;
+    g->set_xy(as.y.get(), as.x.get());
 }
 
 void handle(appmsg::DragBegin msg)
 {
-    Notifier notifier;
     auto& as = g->as;
-    g->drag = Drag{.dx = as.x - msg.x, .dy = as.y - msg.y};
+    g->drag = Drag{.dx = as.x.get() - msg.x, .dy = as.y.get() - msg.y};
 }
 
 void handle(appmsg::DragMove msg)
 {
-    Notifier notifier;
     if (!g->drag) {
         return;
     }
@@ -115,7 +111,6 @@ void handle(appmsg::DragMove msg)
 
 void handle(appmsg::DragEnd)
 {
-    Notifier notifier;
     g->drag.reset();
 }
 
@@ -124,3 +119,23 @@ const AppState& state()
     return g->as;
 }
 } // namespace app
+
+namespace appstate
+{
+int x()
+{
+    std::ignore = g->as.x_version.get();
+    return g->as.x.get();
+}
+
+int y()
+{
+    std::ignore = g->as.y_version.get();
+    return g->as.y.get();
+}
+
+int sum()
+{
+    return g->as.sum.get();
+}
+} // namespace appstate

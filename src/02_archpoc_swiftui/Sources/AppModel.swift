@@ -18,17 +18,17 @@ final class AppModel: Observable {
 
     var x: Int {
         registrar.access(self, keyPath: \.x)
-        return Int(app.state().pointee.x)
+        return Int(appstate.x())
     }
 
     var y: Int {
         registrar.access(self, keyPath: \.y)
-        return Int(app.state().pointee.y)
+        return Int(appstate.y())
     }
 
     var sum: Int {
         registrar.access(self, keyPath: \.sum)
-        return Int(app.state().pointee.sum)
+        return Int(appstate.sum())
     }
 
     // Swift-only UI state.
@@ -45,14 +45,16 @@ final class AppModel: Observable {
 
     private init() {
         app.initialize()
+        // The callbacks reach the model through AppModel.shared, so no context is needed.
         app.set_ui(UI(
-            display_alert: { s in
+            context: nil,
+            display_alert: { _, s in
                 let message = String(cString: s!)
                 MainActor.assumeIsolated { AppModel.shared.alertMessage = message }
             },
-            x_changed: { MainActor.assumeIsolated { AppModel.shared.changed(\.x) } },
-            y_changed: { MainActor.assumeIsolated { AppModel.shared.changed(\.y) } },
-            sum_changed: { MainActor.assumeIsolated { AppModel.shared.changed(\.sum) } }
+            x_changed: { _ in MainActor.assumeIsolated { AppModel.shared.changed(\.x) } },
+            y_changed: { _ in MainActor.assumeIsolated { AppModel.shared.changed(\.y) } },
+            sum_changed: { _ in MainActor.assumeIsolated { AppModel.shared.changed(\.sum) } }
         ))
     }
 

@@ -3,7 +3,9 @@
 #include "UI.h"
 #include "appmsg.h"
 
+#if !defined(__swift__)
 struct AppState;
+#endif
 
 namespace app
 {
@@ -17,5 +19,7 @@ void handle(appmsg::DragBegin);
 void handle(appmsg::DragMove);
 void handle(appmsg::DragEnd);
 
+#if !defined(__swift__)
 const AppState& state();
+#endif
 } // namespace app
