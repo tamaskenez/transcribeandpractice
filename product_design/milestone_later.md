@@ -18,3 +18,18 @@
   - We need to test all formats and extensions but don't need exhaustive tests over all dimensions
     (channels, bit-depth, integer/float, sample rate). But we need to test all options at least in
     one format.
+
+2. Command line interface and launching a second instance
+
+We have a single-process multi-window application on all platforms. Launching the application
+while it's already running works differently on macOS and elsewhere, and user expectations differ.
+
+- macOS: launching the app from the GUI (Dock, Finder, Launchpad) does the standard thing: the running
+  app comes to the front with all its windows. If it has no windows (e.g. clicking the Dock icon),
+  show the open/drag window.
+- Windows, Linux: launching the app again from the GUI shows the open/drag window in the running
+  process (bringing it to the front if it's already open). The new process exits after forwarding.
+- Every platform: opening a file from outside the app opens a new session window in the running
+  process. On macOS this arrives as the open-documents event (Finder double-click, drop on the Dock
+  icon, `open file.wav`); on Windows and Linux as a new process with the path on the command line,
+  which forwards it to the running instance (JUCE `anotherInstanceStarted`) and exits.

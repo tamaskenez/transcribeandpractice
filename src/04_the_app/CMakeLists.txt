@@ -25,5 +25,6 @@ add_executable(the_app_test ${test_sources})
 target_link_libraries(the_app_test PRIVATE
         the_app
         GTest::gtest_main
+        magic_enum::magic_enum
 )
 gtest_discover_tests(the_app_test)

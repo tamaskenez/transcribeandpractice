@@ -5,16 +5,18 @@
 // (audio_file_path_changed, ...) again.
 namespace appstate
 {
-// UTF-8 path of the chosen audio file, empty if none. Valid until the next message is processed.
-const char* audio_file_path();
 } // namespace appstate
 
 // The state itself is built from meadow's reactive nodes, which Swift doesn't import.
 #if !defined(__swift__)
-  #include <meadow/rse/ReactiveStateEngine.h>
+  #if 0
+    #include "Session.h"
 
-struct SavedSession {
-}; // TODO
+    #include <meadow/cppext.h>
+    #include <meadow/rse/ReactiveStateEngine.h>
+
+struct SavedSession {}; // TODO
+
 struct RecentProject {
     fs::path audio_file_path;
     optional<fs::path> project_path;
@@ -35,9 +37,6 @@ public:
     } // TODO
 };
 
-struct Session {
-};
-
 namespace UIFlow
 {
 }
@@ -45,6 +44,9 @@ namespace UIFlow
 struct AppState {
     ReactiveStateEngine rse;
 
-    unique_ptr<Session> session;
+    unique_ptr<Session> sessions;
 };
+
+  #endif
+
 #endif

@@ -1,40 +1,104 @@
 #include "../mediaio/mediaio.h"
 #include "App.h"
 #include "AppImpl.h"
-#include "App_private.h"
 #include "appmsg.h"
 #include "mediaio.h"
+#include "utility.h"
 
 namespace app
 {
-void handle(appmsg::FileOpenCommand)
+
+void handle(appmsg::WelcomeWindowOpened)
 {
-    auto& a = the_app();
-    a.ui.show_modal_dialog(a.ui.ctx, UI::open_audio_file);
+    assert(!APP.welcome_window_open);
+    APP.welcome_window_open = true;
 }
 
-void handle(const appmsg::OpenAudioFile& msg)
+void handle(SessionId sid, const appmsg::SessionWindowOpened& msg)
+{
+    auto it = APP.sessions.find(sid);
+    if (it == APP.sessions.end()) {
+        assert(false);
+        return;
+    }
+    it->second.sui = msg.sui;
+}
+
+void handle(SessionId sid, appmsg::WindowClosed)
+{
+    if (sid) {
+        auto it = APP.sessions.find(sid);
+        if (it != APP.sessions.end()) {
+            APP.sessions.erase(it);
+        } else {
+            assert(false);
+            return;
+        }
+    } else {
+        assert(APP.welcome_window_open);
+        APP.welcome_window_open = false;
+    }
+    if (!APP.welcome_window_open && APP.sessions.empty()) {
+        APP.ui.quit_application(APP.ui.ctx);
+    }
+}
+
+void handle(SessionId sid, appmsg::FileOpenCommand)
+{
+    if (sid) {
+        if (auto* sui = APP.get_sui(sid)) {
+            sui->show_modal_dialog(sui->ctx, ui::ModalDialog::open_audio_file);
+        }
+    } else {
+        APP.ui.show_modal_dialog(APP.ui.ctx, ui::ModalDialog::open_audio_file);
+    }
+}
+
+void handle(SessionId sid, appmsg::CloseCommand)
+{
+    if (sid) {
+        if (auto* sui = APP.get_sui(sid)) {
+            sui->close(sui->ctx);
+        }
+    } else {
+        auto& ui = APP.ui;
+        ui.close_welcome_window(ui.ctx);
+    }
+}
+
+void handle(SessionId sid, const appmsg::UserPickedFileToOpen& msg)
 {
     if (msg.path.empty()) {
         assert(false);
         return;
     }
-    auto& a = the_app();
-    // We don't have a session at this point, create a new session with this audio file.
-    // Load audio file in full, display error message on error or create new session.
-    auto af = mediaio::load_audio_file(msg.path);
-    if (!af) {
-        af.error()
+
+    auto ab = mediaio::load_audio_file(msg.path);
+    if (!ab) {
+        const auto title = format("Failed to open {}", quoted_filename(msg.path));
+        const auto message = format("Reason: {}, full path: {}", ab.error(), quoted_path(msg.path));
+        if (sid) {
+            // Invoked from session window.
+            if (auto* sui = APP.get_sui(sid)) {
+                sui->show_alert(APP.ui.ctx, title.c_str(), message.c_str());
+            }
+        } else {
+            // Invoked from welcome window.
+            APP.ui.show_alert(APP.ui.ctx, title.c_str(), message.c_str());
+        }
+        return;
     }
+
+    // Close welcome window
+    auto& ui = APP.ui;
+    if (!sid) {
+        ui.close_welcome_window(ui.ctx);
+    }
+    // Open new session
+    const auto new_sid = APP.next_session_id++;
+    const auto itb = APP.sessions.try_emplace(new_sid, fs::path(msg.path), MOVE(*ab));
+    assert(itb.second);
+    ui.open_new_session_window(ui.ctx, new_sid, msg.path.c_str());
 }
 
-void handle(const appmsg::OpenNewOrThisWindowResponse& msg)
-{
-    switch (msg.window) {
-    case appmsg::OpenNewOrThisWindowResponse::Window::new_window:
-        break;
-    case appmsg::OpenNewOrThisWindowResponse::Window::this_window:
-        break;
-    }
-}
 } // namespace app

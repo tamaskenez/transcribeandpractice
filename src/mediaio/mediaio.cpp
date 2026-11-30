@@ -54,7 +54,7 @@ string av_error_string(int errnum)
 
 unexpected<string> av_failure(string_view what, int errnum)
 {
-    return unexpected(format("{}: {}", what, av_error_string(errnum)));
+    return unexpected(format("{} ({})", what, av_error_string(errnum)));
 }
 
 // Converts decoded frames (any sample format, planar or interleaved) to float planar, appending to the buffer. Created
@@ -186,7 +186,7 @@ expected<AudioBuffer, string> load_audio_file(const fs::path& path)
         AVFormatContext* raw = nullptr;
         // On failure avformat_open_input frees the context itself.
         if (const int r = avformat_open_input(&raw, utf8_path.c_str(), nullptr, nullptr); r < 0) {
-            return av_failure(format("Failed to open {}", utf8_path), r);
+            return av_failure("Failed to open file", r);
         }
         fmt.reset(raw);
     }

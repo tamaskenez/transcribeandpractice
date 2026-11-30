@@ -1,16 +1,32 @@
 #pragma once
 
+#include "UI.h"
+
 #include <string>
 
 namespace appmsg
 {
-// File → Open… was chosen: the App asks the UI to show the open dialog.
+// File → Open… , or an Open button on welcome screen was chosen.
 struct FileOpenCommand {
 };
 
-// The user picked/dragged an audio file in the open dialog. UTF-8 path.
-struct OpenAudioFile {
+struct UserPickedFileToOpen {
     std::string path;
+};
+
+// Sent when user clicks on Windows title bar close button or File > Close
+struct CloseCommand {
+};
+
+// Sent after a session window was closed.
+struct WindowClosed {
+};
+
+struct WelcomeWindowOpened {
+};
+
+struct SessionWindowOpened {
+    SessionUI sui;
 };
 
 } // namespace appmsg

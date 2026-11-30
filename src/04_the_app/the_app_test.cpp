@@ -2,8 +2,10 @@
 
 #include "App.h"
 #include "AppConstants.h"
-#include "AppState.h"
 #include "UI.h"
+
+#include <magic_enum/magic_enum.hpp>
+#include <meadow/cppext.h>
 
 #include <string>
 #include <vector>
@@ -13,35 +15,66 @@ namespace
 // Records the UI calls. Passed to the UI functions as `ctx`.
 struct Recorder {
     std::vector<std::string> calls;
-};
+    size_t next_call_to_read = 0;
 
-Recorder& recorder(void* ctx)
-{
-    return *static_cast<Recorder*>(ctx);
-}
+    NODIS string call(size_t i) const
+    {
+        if (i < calls.size()) {
+            return calls[i];
+        }
+        return format("ERROR: invoked calls({}) but there are only {} calls", i, calls.size());
+    }
+    NODIS string next_call()
+    {
+        if (next_call_to_read < calls.size()) {
+            return calls[next_call_to_read++];
+        }
+        return format("ERROR: no more calls, there are only {} calls", calls.size());
+    }
+    NODIS bool all_calls_read() const
+    {
+        return next_call_to_read == calls.size();
+    }
+    void read_all()
+    {
+        next_call_to_read = calls.size();
+    }
+};
 
 UI recording_ui(Recorder* r)
 {
+#define RF(...) static_cast<Recorder*>(ctx)->calls.emplace_back(format(__VA_ARGS__))
     return UI{
       .ctx = r,
-      .show_open_audio_file_dialog =
+      .quit_application =
         [](void* ctx) {
-            recorder(ctx).calls.emplace_back("show_open_audio_file_dialog");
+            RF("quit_application()");
         },
-      .audio_file_path_changed =
+      .show_modal_dialog =
+        [](void* ctx, ui::ModalDialog md) {
+            RF("show_modal_dialog({})", magic_enum::enum_name(md));
+        },
+      .show_alert =
+        [](void* ctx, const char* title, const char* message) {
+            RF("show_alert(\"{}\",\"{}\")", title, message);
+        },
+      .open_welcome_window =
         [](void* ctx) {
-            recorder(ctx).calls.emplace_back("audio_file_path_changed");
+            RF("open_welcome_window()");
         },
+      .close_welcome_window =
+        [](void* ctx) {
+            RF("close_welcome_window()");
+        },
+      .open_new_session_window =
+        [](void* ctx, app::SessionId sid, const char* title) {
+            RF("open_new_session_window({},\"{}\")", sid, title);
+        }
     };
+#undef RF
 }
 
 using Calls = std::vector<std::string>;
-
-// Reads every field, like a UI that displays all of them. This re-arms the out-of-date observers.
-void render()
-{
-    std::ignore = appstate::audio_file_path();
-}
 
 // Initializes the global app with a recording UI for the duration of a test, rendered once so that all fields are
 // observed.
@@ -49,88 +82,68 @@ class TheApp : public ::testing::Test
 {
 protected:
     Recorder ui;
+    bool initialized = false;
 
     void SetUp() override
     {
-        app::initialize();
-        app::set_ui(recording_ui(&ui));
-        render();
+        app::initialize(recording_ui(&ui));
+        initialized = true;
+    }
+
+    void app_quit()
+    {
+        app::quit();
+        initialized = false;
     }
 
     void TearDown() override
     {
-        app::quit();
+        if (initialized) {
+            app::quit();
+        }
     }
 };
 } // namespace
 
 TEST(TheAppNoFixture, initialize_and_quit)
 {
-    app::initialize();
-    EXPECT_STREQ(appstate::audio_file_path(), "");
+    app::initialize(UI{});
     app::quit();
     // Can be initialized again after quit.
-    app::initialize();
+    app::initialize(UI{});
     app::quit();
 }
 
-TEST(TheAppNoFixture, works_without_ui)
+TEST_F(TheApp, init_and_quit)
 {
-    app::initialize();
-    app::handle(appmsg::FileOpenCommand{});
-    app::handle(appmsg::OpenAudioFile{.path = "/a.wav"});
-    EXPECT_STREQ(appstate::audio_file_path(), "/a.wav");
-    app::quit();
+    EXPECT_EQ(ui.call(0), "open_welcome_window()");
+    app_quit();
+    EXPECT_EQ(ui.calls.size(), 1);
 }
 
-TEST(TheAppDeathTest, second_initialize_is_rejected)
+TEST_F(TheApp, close_welcome_window)
 {
-    app::initialize();
-    EXPECT_DEATH(app::initialize(), "");
-    app::quit();
+    EXPECT_EQ(ui.next_call(), "open_welcome_window()");
+    app::handle(appmsg::WelcomeWindowOpened{});
+    EXPECT_TRUE(ui.all_calls_read());
+    app::handle(0, appmsg::CloseCommand{});
+    EXPECT_EQ(ui.next_call(), "close_welcome_window()");
+    app::handle(0, appmsg::WindowClosed{});
+    EXPECT_EQ(ui.next_call(), "quit_application()");
+    EXPECT_TRUE(ui.all_calls_read());
 }
 
-TEST_F(TheApp, file_open_command_shows_dialog)
+TEST_F(TheApp, open_missing_file)
 {
-    app::handle(appmsg::FileOpenCommand{});
-    EXPECT_EQ(ui.calls, (Calls{"show_open_audio_file_dialog"}));
-    EXPECT_STREQ(appstate::audio_file_path(), "");
-}
-
-TEST_F(TheApp, open_audio_file_sets_path_and_notifies)
-{
-    app::handle(appmsg::OpenAudioFile{.path = "/music/ünïcode.flac"});
-    EXPECT_EQ(ui.calls, (Calls{"audio_file_path_changed"}));
-    EXPECT_STREQ(appstate::audio_file_path(), "/music/ünïcode.flac");
-}
-
-TEST_F(TheApp, opening_another_file_replaces_path)
-{
-    app::handle(appmsg::OpenAudioFile{.path = "/a.wav"});
-    render();
-    ui.calls.clear();
-    app::handle(appmsg::OpenAudioFile{.path = "/b.wav"});
-    EXPECT_EQ(ui.calls, (Calls{"audio_file_path_changed"}));
-    EXPECT_STREQ(appstate::audio_file_path(), "/b.wav");
-}
-
-TEST_F(TheApp, empty_path_is_ignored)
-{
-    app::handle(appmsg::OpenAudioFile{.path = "/a.wav"});
-    render();
-    ui.calls.clear();
-    app::handle(appmsg::OpenAudioFile{.path = ""});
-    EXPECT_TRUE(ui.calls.empty());
-    EXPECT_STREQ(appstate::audio_file_path(), "/a.wav");
-}
-
-TEST_F(TheApp, same_path_does_not_notify)
-{
-    app::handle(appmsg::OpenAudioFile{.path = "/a.wav"});
-    render();
-    ui.calls.clear();
-    app::handle(appmsg::OpenAudioFile{.path = "/a.wav"});
-    EXPECT_TRUE(ui.calls.empty());
+    app::handle(appmsg::WelcomeWindowOpened{});
+    ui.read_all();
+    app::handle(0, appmsg::FileOpenCommand{});
+    EXPECT_EQ(ui.next_call(), "show_modal_dialog(open_audio_file)");
+    const auto no_such_file = "no such file 123";
+    app::handle(0, appmsg::UserPickedFileToOpen{.path = no_such_file});
+    auto nc = ui.next_call();
+    EXPECT_TRUE(nc.starts_with("show_alert("));
+    EXPECT_TRUE(nc.contains(no_such_file));
 }
 
 // AppConstants.h is generated from src/app_constants.json; check that it compiles and has values of the right types.

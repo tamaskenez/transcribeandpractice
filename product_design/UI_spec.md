@@ -10,7 +10,7 @@ less but eventually we need to get here.
 The "document" of the app the entire "session" which is:
 
 - an audio file (mandatory, there's no "empty sessions")
-- associated data (notes)
+- associated data (musical notes entered by the user)
 - user settings which belong to sessions (pane positions, spectrogram window function, grid subdivision,...)
 - window size, position
 
@@ -23,9 +23,9 @@ if it's not open, either opens a standalone, smaller open-or-drag window (if the
 sessions) or all the previous sessions (the last window that was closed or all all windows if the
 application was closed with the ApplicationName|Quit menu.
 
-The sessions run in separate processes.
+The sessions run in the same process.
 
-## Standalone open-drag window
+## Welcome window
 
 The window's content:
 
