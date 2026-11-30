@@ -41,8 +41,8 @@ section):
 - `App.h`: `namespace app` with `initialize()`, `set_ui(UI)`, `quit()` and one `handle(appmsg::X)` overload per
   message.
 - `UI.h`: `struct UI`, the UI as seen by the App. Plain C function pointers so another language can provide them
-  directly, plus a `void* ctx` passed back as their first argument. A null pointer means the UI doesn't handle that
-  call.
+  directly, plus a `void* ctx` passed back as their first argument. Each pointer defaults to a no-op function, so the
+  App calls them without null checks and a UI only sets the ones it handles.
 - `AppState.h`: `namespace appstate` with constants and one read function per field (`appstate::x()`). The `AppState`
   struct itself is in the same file, inside `#if !defined(__swift__)`.
 
@@ -138,8 +138,8 @@ Adding a displayed field:
 
 1. Add the node to `struct AppState` (and its version node if it's a `Value`).
 2. In `AppImpl`'s constructor: register the updater (for a `Computed`), the version node, and the out-of-date observer
-   calling `ui.<field>_changed` if it's not null.
-3. Add `<field>_changed` to `struct UI`.
+   calling `ui.<field>_changed`.
+3. Add `<field>_changed` to `struct UI`, defaulting to a no-op (`= [](void*) {};`).
 4. Add `appstate::<field>()` to `AppState.h` / `App.cpp`, reading the version node and returning the value.
 5. Implement the notification in each UI.
 

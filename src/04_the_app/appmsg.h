@@ -8,7 +8,7 @@ namespace appmsg
 struct FileOpenCommand {
 };
 
-// The user picked an audio file in the open dialog. UTF-8 path.
+// The user picked/dragged an audio file in the open dialog. UTF-8 path.
 struct OpenAudioFile {
     std::string path;
 };

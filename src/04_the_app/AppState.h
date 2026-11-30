@@ -13,10 +13,38 @@ const char* audio_file_path();
 #if !defined(__swift__)
   #include <meadow/rse/ReactiveStateEngine.h>
 
+struct SavedSession {
+}; // TODO
+struct RecentProject {
+    fs::path audio_file_path;
+    optional<fs::path> project_path;
+    string session_id;
+    chr::system_clock::time_point last_opened_time;
+};
+
+class Persistent
+{
+public:
+    vector<RecentProject> get_recent_projects() const
+    {
+        return {};
+    } // TODO
+    unique_ptr<SavedSession> get_saved_session(UNUSED string session_id) const
+    {
+        return nullptr;
+    } // TODO
+};
+
+struct Session {
+};
+
+namespace UIFlow
+{
+}
+
 struct AppState {
     ReactiveStateEngine rse;
 
-    rse::Value<string> audio_file_path;
-    rse::Computed<rse::Timestamp> audio_file_path_version;
+    unique_ptr<Session> session;
 };
 #endif

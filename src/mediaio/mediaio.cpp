@@ -269,4 +269,29 @@ expected<AudioBuffer, string> load_audio_file(const fs::path& path)
     }
     return out;
 }
+
+const vector<FormatDescription>& get_supported_audio_read_formats()
+{
+    // Names are the demuxers' AVInputFormat::long_name strings, verbatim. The codecs each one may contain are listed in
+    // conanfile.txt; a file with a codec we don't decode is still rejected by load_audio_file().
+    static const vector<FormatDescription> formats{
+      {"WAV / WAVE (Waveform Audio)",              {".wav", ".bwf"}                                         },
+      {"Audio IFF",                                {".aiff", ".aif", ".aifc"}                               },
+      {"raw FLAC",                                 {".flac"}                                                },
+      {"Ogg",                                      {".ogg", ".oga", ".opus"}                                },
+      {"MP2/3 (MPEG audio layer 2/3)",             {".mp3", ".mp2", ".mp1", ".m1a", ".m2a", ".mpa", ".mpeg"}},
+      {"raw ADTS AAC (Advanced Audio Coding)",     {".aac", ".adts"}                                        },
+      {"QuickTime / MOV",
+       {".m4a", ".m4b", ".m4r", ".mp4", ".mpg4", ".mov", ".qt", ".3gp", ".3gpp", ".3g2", ".3gp2", ".xhe"}   },
+      {"Apple CAF (Core Audio Format)",            {".caf", ".caff"}                                        },
+      {"Sony Wave64",                              {".w64"}                                                 },
+      {"LOAS AudioSyncStream",                     {".loas", ".latm"}                                       },
+      {"raw AC-3",                                 {".ac3"}                                                 },
+      {"raw E-AC-3",                               {".eac3", ".ec3"}                                        },
+      {"3GPP AMR",                                 {".amr", ".awb"}                                         },
+      {"Sun AU",                                   {".au", ".snd"}                                          },
+      {"ASF (Advanced / Active Streaming Format)", {".wma", ".asf", ".wm", ".wmv"}                          },
+    };
+    return formats;
+}
 } // namespace mediaio

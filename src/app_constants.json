@@ -1,6 +1,6 @@
 {
-  "app_name": "Transcribe and Practice",
-  "bundle_id": "com.tamaskenez.transcribeandpractice",
+  "app_name": "Scribe & Roll",
+  "bundle_id": "com.tamaskenez.scribeandroll",
   "version": "0.1",
   "build_number": 1,
   "menu_file_open": "Open…",
