@@ -28,7 +28,7 @@ AppController::AppController()
     commands.setFirstCommandTarget(this);
     commands.registerAllCommandsForTarget(this);
     setApplicationCommandManagerToWatch(&commands);
-#if JUCE_MAC
+#ifdef JUCE_MAC
     // JUCE adds the rest of the application menu, including Quit.
     mac_app_menu_items.addCommandItem(&commands, k_about);
     setMacMainMenu(this, &mac_app_menu_items);
@@ -41,7 +41,7 @@ AppController::~AppController()
 {
     welcome_window.reset();
     session_windows.clear();
-#if JUCE_MAC
+#ifdef JUCE_MAC
     setMacMainMenu(nullptr);
 #endif
     setApplicationCommandManagerToWatch(nullptr);
@@ -122,7 +122,7 @@ bool AppController::perform(const InvocationInfo& info)
 
 juce::StringArray AppController::getMenuBarNames()
 {
-#if JUCE_MAC
+#ifdef JUCE_MAC
     return {to_juce(appconst::menu_file)};
 #else
     return {to_juce(appconst::app_name), to_juce(appconst::menu_file)};

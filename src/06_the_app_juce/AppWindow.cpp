@@ -44,7 +44,7 @@ AppWindow::AppWindow(
 {
     setUsingNativeTitleBar(true);
     addKeyListener(&context.key_mappings);
-#if !JUCE_MAC
+#ifndef JUCE_MAC
     setMenuBar(&context.menu_bar_model);
 #endif
 }
