@@ -46,7 +46,7 @@ jobs:
           echo "CXX=g++-${{ matrix.gcc_version }}" >> "$GITHUB_ENV"
           g++-${{ matrix.gcc_version }} --version
 
-      # Needed by JUCE (juceaide at configure time, and ArchPocJuce), see _submodules/JUCE/docs/Linux Dependencies.md.
+      # Needed by JUCE
       # Only what juce_gui_basics and its dependencies use.
       - name: Install JUCE dependencies
         if: runner.os == 'Linux'
@@ -76,14 +76,10 @@ jobs:
         run: ./1_build_conan.sh --use-deployer
 
       - name: Configure
-        run: cmake -S . -B _b ${{ matrix.cmake_generator }} -D CMAKE_BUILD_TYPE=${{ env.BUILD_CONFIG }}
+        run: cmake -S . -B _b ${{ matrix.cmake_generator }} -D CMAKE_BUILD_TYPE=${{ env.BUILD_CONFIG }} -D TAP_BUILD_ARCHPOC=OFF -D TAP_BUILD_PROTOTYPE=OFF
 
       - name: Build
-        shell: bash
-        run: |
-          for target in archpoc_app archpoc_test ArchPocJuce; do
-            cmake --build _b --config $BUILD_CONFIG --target $target -j
-          done
+        run: cmake --build _b --config ${{ env.BUILD_CONFIG }} -j
 
       - name: Test
         run: ctest --test-dir _b -C ${{ env.BUILD_CONFIG }} --output-on-failure

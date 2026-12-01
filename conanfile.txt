@@ -71,6 +71,8 @@ ffmpeg/*:with_xlib=False
 # Not covered: Sound Designer II (.sd2, macOS only), FFmpeg has no demuxer for it.
 ffmpeg/*:disable_everything=True
 ffmpeg/*:enable_protocols=file
-ffmpeg/*:enable_demuxers=wav,w64,aiff,flac,ogg,mp3,aac,loas,mov,caf,ac3,eac3,amr,au,asf
+# spdif: we don't need it, but wavdec.c references its symbols and MSVC debug builds (-Od) don't eliminate that dead code,
+# causing unresolved externals without it.
+ffmpeg/*:enable_demuxers=wav,w64,spdif,aiff,flac,ogg,mp3,aac,loas,mov,caf,ac3,eac3,amr,au,asf
 ffmpeg/*:enable_parsers=flac,vorbis,opus,mpegaudio,aac,aac_latm,ac3,amr
 ffmpeg/*:enable_decoders=pcm_u8,pcm_s8,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le,pcm_s16be,pcm_s24be,pcm_s32be,pcm_f32be,pcm_f64be,pcm_alaw,pcm_mulaw,adpcm_ms,adpcm_ima_wav,adpcm_ima_qt,flac,vorbis,opus,mp1,mp1float,mp2,mp2float,mp3,mp3float,aac,aac_latm,alac,ac3,eac3,amrnb,amrwb,wmav1,wmav2,wmapro,wmalossless,wmavoice

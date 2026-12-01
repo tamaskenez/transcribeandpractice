@@ -5,9 +5,11 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "26.0" CACHE STRING "Minimum macOS version")
 # C: required by JUCE.
 project(TranscribeAndPractice LANGUAGES C CXX)
 
-# The Swift prototype is macOS-only.
+# The Swift prototype and SwiftUI frontends are macOS-only.
 if(APPLE)
     enable_language(Swift)
+    # The Xcode generator ignores the targets' Swift_LANGUAGE_VERSION property and defaults to Swift 4 without this.
+    set(CMAKE_Swift_LANGUAGE_VERSION 6)
 endif()
 
 # Conan 2.x CMakeDeps creates per-config targets (CONAN_LIB::*_RELEASE/_DEBUG) with only
@@ -24,6 +26,9 @@ if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     set(CMAKE_INSTALL_PREFIX "${PROJECT_SOURCE_DIR}/_i" CACHE PATH "Install path prefix" FORCE)
 endif()
 message(STATUS "CMAKE_INSTALL_PREFIX: ${CMAKE_INSTALL_PREFIX}")
+
+option(TAP_BUILD_ARCHPOC "Build the architecture proof of concept (src/0[123]_archpoc*)" ON)
+option(TAP_BUILD_PROTOTYPE "Build the Swift prototype (macOS only)" ON)
 
 enable_testing()
 set(CMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE PRE_TEST)
@@ -87,19 +92,22 @@ include(compiler_warnings.cmake)
 set(CMAKE_COMPILE_WARNING_AS_ERROR 1)
 
 add_subdirectory(_submodules/meadow)
-if(APPLE)
+if(APPLE AND TAP_BUILD_PROTOTYPE)
     add_subdirectory(prototype)
 endif()
 add_subdirectory(src/mediaio)
-add_subdirectory(src/01_archpoc)
-if(APPLE)
-    add_subdirectory(src/02_archpoc_swiftui)
+if(TAP_BUILD_ARCHPOC)
+    add_subdirectory(src/01_archpoc)
+    if(APPLE)
+        add_subdirectory(src/02_archpoc_swiftui)
+    endif()
+    add_subdirectory(src/03_archpoc_juce)
 endif()
-add_subdirectory(src/03_archpoc_juce)
 include(src/app_constants.cmake)
 add_subdirectory(src/04_the_app)
 if(APPLE)
     add_subdirectory(src/05_the_app_swiftui)
 endif()
+add_subdirectory(src/06_the_app_juce)
 
 include(suppress_juce_source_warnings.cmake)
