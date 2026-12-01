@@ -3,8 +3,20 @@
   "bundle_id": "com.tamaskenez.scribeandroll",
   "version": "0.1",
   "build_number": 1,
+  "menu_file": "File",
   "menu_file_open": "Open…",
+  "menu_file_close": "Close",
+  "menu_about": "About",
+  "menu_quit": "Quit",
+  "label_version": "Version",
   "open_audio_file_hint": "Open an audio file",
   "main_window_min_width": 480,
-  "main_window_min_height": 320
+  "main_window_min_height": 320,
+  "drop_audio_file_hint": "Drag an audio file here",
+  "label_sample_rate": "Sample rate",
+  "label_length": "Length",
+  "welcome_window_width": 480,
+  "welcome_window_height": 320,
+  "session_window_width": 960,
+  "session_window_height": 600
 }

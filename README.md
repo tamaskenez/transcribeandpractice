@@ -25,3 +25,4 @@ Implementation in
 
 - src/04_the_app
 - src/05_the_app_swiftui
+- src/06_the_app_juce

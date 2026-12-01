@@ -1,4 +1,4 @@
-# UI specification
+# Application specification
 
 This document describes the final state of the application. During the milestones we're aiming for
 less but eventually we need to get here.
