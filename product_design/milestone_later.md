@@ -42,3 +42,10 @@ When we close a session or quit the application, for all modified unsaved sessio
 the Delete|Cancel|Save dialog.
 
 Since we save continuously, only the never-saved, new sessions are unsaved.
+
+5. Adapt MacOS semantic colors
+
+SwiftUI already uses MacOS system colors.
+Make the JUCE/MacOS Look&Feel follow the same colors, establish a mapping.
+Export the current MacOS semantic colors (Dark&Light) into a C++ file and embed it into the JUCE
+version so it can be used on Linux/Windows.
