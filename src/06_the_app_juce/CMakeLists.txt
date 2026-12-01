@@ -34,3 +34,5 @@ target_link_libraries(TheAppJuce
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags
 )
+
+copy_ffmpeg_dlls(TheAppJuce)

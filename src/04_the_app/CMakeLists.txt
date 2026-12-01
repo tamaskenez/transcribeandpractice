@@ -29,4 +29,5 @@ target_link_libraries(the_app_test PRIVATE
 )
 target_compile_definitions(the_app_test PRIVATE
     TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test_data\")
+copy_ffmpeg_dlls(the_app_test)
 gtest_discover_tests(the_app_test)

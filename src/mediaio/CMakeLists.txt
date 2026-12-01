@@ -17,4 +17,5 @@ target_link_libraries(mediaio_test PRIVATE
         GTest::gtest_main
 )
 target_compile_definitions(mediaio_test PRIVATE TESTING_OUTPUT_DIR="${TESTING_OUTPUT_DIR}")
+copy_ffmpeg_dlls(mediaio_test)
 gtest_discover_tests(mediaio_test)
