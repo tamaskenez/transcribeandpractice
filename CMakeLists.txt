@@ -108,6 +108,8 @@ include(src/app_constants.cmake)
 add_subdirectory(src/04_the_app)
 if(APPLE)
     add_subdirectory(src/05_the_app_swiftui)
+    add_subdirectory(src/colordemo)
+    add_subdirectory(src/colorexport)
 endif()
 add_subdirectory(src/06_the_app_juce)
 
