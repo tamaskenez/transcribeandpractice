@@ -73,16 +73,16 @@ SessionWindow& session_window(void* ctx)
 } // namespace
 
 SessionWindow::SessionWindow(
-  app::SessionId sid,
+  app::SessionId sid_arg,
   const appstate::AudioFileData& data,
   const juce::Component* cascade_from,
-  const WindowContext& context,
-  std::function<void()> on_closed
+  const WindowContext& context_arg,
+  std::function<void()> on_closed_arg
 )
-    : AppWindow(sid, to_juce(data.filename), allButtons, context, std::move(on_closed))
+    : AppWindow(sid_arg, to_juce(data.filename), allButtons, context_arg, std::move(on_closed_arg))
 {
     setResizable(true, false);
-    setContentOwned(new SessionContent(sid, data), true);
+    setContentOwned(new SessionContent(sid_arg, data), true);
     const auto border = getContentComponentBorder(); // The menu bar.
     setResizeLimits(
       appconst::main_window_min_width + border.getLeftAndRight(),
@@ -124,7 +124,7 @@ SessionUI SessionWindow::session_ui()
 
 void SessionWindow::closeButtonPressed()
 {
-    post([sid = session_id()] {
-        app::handle(sid, appmsg::CloseCommand{});
+    post([id = session_id()] {
+        app::handle(id, appmsg::CloseCommand{});
     });
 }

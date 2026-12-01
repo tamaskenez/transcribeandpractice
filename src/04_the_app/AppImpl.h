@@ -8,11 +8,6 @@
 // The internal application implementation and access to the global application from within this App
 // component.
 
-struct AppImpl;
-
-// The global app, which must have been initialized.
-AppImpl& the_app();
-
 struct AppImpl {
     using SessionId = app::SessionId;
     UI ui{};

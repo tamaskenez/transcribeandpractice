@@ -63,13 +63,13 @@ private:
 };
 } // namespace
 
-WelcomeWindow::WelcomeWindow(const WindowContext& context, std::function<void()> on_closed)
+WelcomeWindow::WelcomeWindow(const WindowContext& context_arg, std::function<void()> on_closed_arg)
     : AppWindow(
         app::k_welcome_window_session_id,
         to_juce(appconst::app_name),
         minimiseButton | closeButton,
-        context,
-        std::move(on_closed)
+        context_arg,
+        std::move(on_closed_arg)
       )
 {
     setResizable(false, false);
