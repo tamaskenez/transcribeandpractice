@@ -33,3 +33,12 @@ while it's already running works differently on macOS and elsewhere, and user ex
   process. On macOS this arrives as the open-documents event (Finder double-click, drop on the Dock
   icon, `open file.wav`); on Windows and Linux as a new process with the path on the command line,
   which forwards it to the running instance (JUCE `anotherInstanceStarted`) and exits.
+
+3. Test the program on big, slow to decode files and introduce asynchronous loading if neeed.
+
+4. Implement proper save-on=close flows
+
+When we close a session or quit the application, for all modified unsaved session we need to display
+the Delete|Cancel|Save dialog.
+
+Since we save continuously, only the never-saved, new sessions are unsaved.

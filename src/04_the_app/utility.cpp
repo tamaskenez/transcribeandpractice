@@ -12,10 +12,15 @@ string copy_to_string(const fs::path& path)
 
 string quoted_filename(const fs::path& path)
 {
-    return format("”{}”", copy_to_string(path.filename()));
+    return format("“{}”", copy_to_string(path.filename()));
 }
 
 string quoted_path(const fs::path& path)
 {
-    return format("”{}”", copy_to_string(path));
+    return format("“{}”", copy_to_string(path));
+}
+
+fs::path path_from_string(string_view sv)
+{
+    return fs::path(std::u8string(sv.begin(), sv.end()));
 }

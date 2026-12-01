@@ -14,7 +14,7 @@
 namespace ui
 {
 enum class ModalDialog {
-    // Shows the dialog for choosing an audio file. On OK the UI posts appmsg::OpenAudioFile, on cancel nothing.
+    // Shows the dialog for choosing an audio file. On OK the UI posts appmsg::UserPickedFileToOpen., on cancel nothing.
     open_audio_file
 };
 } // namespace ui

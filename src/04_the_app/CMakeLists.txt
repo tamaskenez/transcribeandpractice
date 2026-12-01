@@ -27,4 +27,6 @@ target_link_libraries(the_app_test PRIVATE
         GTest::gtest_main
         magic_enum::magic_enum
 )
+target_compile_definitions(the_app_test PRIVATE
+    TEST_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test_data\")
 gtest_discover_tests(the_app_test)

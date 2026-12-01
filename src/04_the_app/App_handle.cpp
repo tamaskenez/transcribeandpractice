@@ -1,4 +1,3 @@
-#include "../mediaio/mediaio.h"
 #include "App.h"
 #include "AppImpl.h"
 #include "appmsg.h"
@@ -58,9 +57,11 @@ void handle(SessionId sid, appmsg::CloseCommand)
 {
     if (sid) {
         if (auto* sui = APP.get_sui(sid)) {
+            // TODO: this is where modified sessions needs to be saved/deleted or close canceled
             sui->close(sui->ctx);
         }
     } else {
+        // Note that this message is not necessary, the UI can close the welcome window
         auto& ui = APP.ui;
         ui.close_welcome_window(ui.ctx);
     }
@@ -68,19 +69,21 @@ void handle(SessionId sid, appmsg::CloseCommand)
 
 void handle(SessionId sid, const appmsg::UserPickedFileToOpen& msg)
 {
+    assert(sid != app::k_welcome_window_session_id || APP.welcome_window_open);
     if (msg.path.empty()) {
         assert(false);
         return;
     }
 
-    auto ab = mediaio::load_audio_file(msg.path);
+    const auto audio_file_path = path_from_string(msg.path);
+    auto ab = mediaio::load_audio_file(audio_file_path);
     if (!ab) {
-        const auto title = format("Failed to open {}", quoted_filename(msg.path));
-        const auto message = format("Reason: {}, full path: {}", ab.error(), quoted_path(msg.path));
+        const auto title = format("Failed to open {}", quoted_filename(audio_file_path));
+        const auto message = format("Reason: {}, full path: {}", ab.error(), quoted_path(audio_file_path));
         if (sid) {
             // Invoked from session window.
             if (auto* sui = APP.get_sui(sid)) {
-                sui->show_alert(APP.ui.ctx, title.c_str(), message.c_str());
+                sui->show_alert(sui->ctx, title.c_str(), message.c_str());
             }
         } else {
             // Invoked from welcome window.
@@ -96,7 +99,7 @@ void handle(SessionId sid, const appmsg::UserPickedFileToOpen& msg)
     }
     // Open new session
     const auto new_sid = APP.next_session_id++;
-    const auto itb = APP.sessions.try_emplace(new_sid, fs::path(msg.path), MOVE(*ab));
+    const auto itb = APP.sessions.try_emplace(new_sid, audio_file_path, MOVE(*ab));
     assert(itb.second);
     ui.open_new_session_window(ui.ctx, new_sid, msg.path.c_str());
 }
