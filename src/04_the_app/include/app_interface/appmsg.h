@@ -29,4 +29,8 @@ struct SessionWindowOpened {
     SessionUI sui;
 };
 
+struct SetNavigatorWaveDimensions {
+    // Whatever resolution the UI needs the data in (logical/physical). Probably logical is enough even on Retina.
+    int num_pixels_along_time, num_pixels_along_amp;
+};
 } // namespace appmsg

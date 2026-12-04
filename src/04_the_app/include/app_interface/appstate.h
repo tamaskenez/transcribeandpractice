@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SessionId.h"
+#include "SimpleNavWaveVisualization.h"
 
 #include <cmath>
 #include <optional>
@@ -24,48 +25,7 @@ struct AudioFileData {
     double length_sec = NAN;
 };
 std::optional<AudioFileData> get_audio_file_data(app::SessionId sid);
+
+// Return visualization for the current nav wave range (possibly a bit more, before and after it, too).
+SimpleNavWaveVisualization get_simple_nav_wave_visualization(app::SessionId sid);
 } // namespace appstate
-
-// The state itself is built from meadow's reactive nodes, which Swift doesn't import.
-#if !defined(__swift__)
-  #if 0
-    #include "Session.h"
-
-    #include <meadow/cppext.h>
-    #include <meadow/rse/ReactiveStateEngine.h>
-
-struct SavedSession {}; // TODO
-
-struct RecentProject {
-    fs::path audio_file_path;
-    optional<fs::path> project_path;
-    string session_id;
-    chr::system_clock::time_point last_opened_time;
-};
-
-class Persistent
-{
-public:
-    vector<RecentProject> get_recent_projects() const
-    {
-        return {};
-    } // TODO
-    unique_ptr<SavedSession> get_saved_session(UNUSED string session_id) const
-    {
-        return nullptr;
-    } // TODO
-};
-
-namespace UIFlow
-{
-}
-
-struct AppState {
-    ReactiveStateEngine rse;
-
-    unique_ptr<Session> sessions;
-};
-
-  #endif
-
-#endif

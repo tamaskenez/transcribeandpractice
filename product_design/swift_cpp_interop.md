@@ -30,6 +30,16 @@ marked *untested*, every claim was verified with a small test program.
   passed in a UI call is valid only during the call.
 - Swift parses every header the module map exposes and everything they include, which costs build time and can hit
   template constructs the importer can't handle. Keep the exposed headers minimal.
+- **Enums:** a C++ `enum class` becomes a closed Swift `enum`. For bit flags, use a plain `enum` with a fixed underlying
+  type marked `__attribute__((flag_enum, enum_extensibility(open)))`; Swift imports it as an `OptionSet`
+  (`[.wave, .viewRange]`, `.contains(…)`). See `ChangeTarget` in `src/04_the_app/UI.h`:
+  - The attributes are Clang-only: wrap them in a macro that is empty on other compilers (`APP_OPTIONS_ENUM`).
+  - Swift strips a prefix from the case names only where it is shared by all cases **and** matches the start of the
+    enum name, word by word and case-sensitively: `ChangeTargetWave` or `ChangeTarget_Wave` in `enum ChangeTarget`
+    becomes `.wave`. Snake_case names such as `change_target_wave` or `nav_wave` come through unchanged; whatever
+    remains is not converted to camelCase. Set the Swift name explicitly with
+    `__attribute__((swift_name("wave")))` (`APP_SWIFT_NAME(wave)`).
+  - In C++, `a | b` on a plain enum is an `int`. Define `operator|` to get the enum back.
 
 ### 1.2 Copying behaviour (measured with a copy-counting type)
 

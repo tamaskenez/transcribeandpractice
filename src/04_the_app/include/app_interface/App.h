@@ -22,6 +22,7 @@ void handle(SessionId sid, const appmsg::SessionWindowOpened&);
 void handle(SessionId sid, appmsg::WindowClosed);    // Might be from welcome window
 void handle(SessionId sid, appmsg::FileOpenCommand); // Might be from welcome window
 void handle(SessionId sid, appmsg::CloseCommand);    // Might be from welcome window
+void handle(SessionId sid, const appmsg::SetNavigatorWaveDimensions&);
 
 void handle(SessionId sid, const appmsg::UserPickedFileToOpen&); // Might be from welcome window
 } // namespace app

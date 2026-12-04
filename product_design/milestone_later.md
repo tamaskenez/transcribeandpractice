@@ -49,3 +49,5 @@ SwiftUI already uses MacOS system colors.
 Make the JUCE/MacOS Look&Feel follow the same colors, establish a mapping.
 Export the current MacOS semantic colors (Dark&Light) into a C++ file and embed it into the JUCE
 version so it can be used on Linux/Windows.
+
+6. When loading audio files with more than 2 channels, provide a dialog box after loading for the user to choose which 2 channels they want to keep.
