@@ -44,7 +44,7 @@ TEST(mediaio, loads_wav)
     auto r = mediaio::load_audio_file(path);
     ASSERT_TRUE(r) << r.error();
     EXPECT_EQ(r->sample_rate, sample_rate);
-    ASSERT_EQ(r->num_channels(), 2u);
+    ASSERT_EQ(r->channels.size(), 2u);
     ASSERT_EQ(r->num_frames(), iicast<size_t>(num_frames));
     for (int i = 0; i < num_frames; ++i) {
         const auto ix = iicast<size_t>(i);

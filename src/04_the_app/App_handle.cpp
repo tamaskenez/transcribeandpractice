@@ -1,6 +1,7 @@
-#include "App.h"
+#include "app_interface/App.h"
+#include "app_interface/appmsg.h"
+
 #include "AppImpl.h"
-#include "appmsg.h"
 #include "mediaio.h"
 #include "utility.h"
 
@@ -102,6 +103,17 @@ void handle(SessionId sid, const appmsg::UserPickedFileToOpen& msg)
     const auto itb = APP.sessions.try_emplace(new_sid, audio_file_path, MOVE(*ab));
     assert(itb.second);
     ui.open_new_session_window(ui.ctx, new_sid, msg.path.c_str());
+}
+
+void handle(SessionId sid, const appmsg::SetNavigatorWaveDimensions& msg)
+{
+    if (auto* s = APP.get_session(sid)) {
+        s->nav_wave.num_pixels_along_time.set(msg.num_pixels_along_time);
+        s->nav_wave.num_pixels_along_amp.set(msg.num_pixels_along_amp);
+        s->sui.change_notification(s->sui.ctx, ChangeTargetBitset::change_target_nav_wave);
+    } else {
+        assert(false);
+    }
 }
 
 } // namespace app

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ChangeTargetBitset.h"
 #include "SessionId.h"
 
 // The UI as seen by the App: plain C function pointers, so that a UI written in another language (e.g. Swift) can
@@ -54,4 +55,6 @@ struct SessionUI {
 
     // Shows an alert with a title, a message and an OK button. title and message are only valid during the call.
     void (*show_alert)(void* ctx, const char* title, const char* message) = [](void*, const char*, const char*) {};
+
+    void (*change_notification)(void* ctx, ChangeTargetBitset change_target) = [](void*, ChangeTargetBitset) {};
 };

@@ -1,7 +1,7 @@
 #pragma once
 
+#include "../04_the_app/app_interface/appstate.h"
 #include "AppWindow.h"
-#include "appstate.h"
 
 // One session's window. The App decides about closing: the close button and File > Close only post CloseCommand, and
 // the window closes when the App calls SessionUI::close.

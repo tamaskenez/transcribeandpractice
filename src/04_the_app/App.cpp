@@ -1,8 +1,7 @@
-#include "App.h"
 #include "AppImpl.h"
-#include "UI.h"
 
-#include <meadow/cppext.h>
+#include "app_interface/App.h"
+#include "app_interface/UI.h"
 
 namespace
 {

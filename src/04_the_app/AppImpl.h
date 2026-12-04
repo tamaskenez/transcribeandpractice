@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Session.h"
-#include "UI.h"
+#include "app_interface/UI.h"
 
 #include <meadow/cppext.h>
 
@@ -16,6 +16,7 @@ struct AppImpl {
     bool welcome_window_open = false;
 
     SessionUI* get_sui(SessionId id);
+    Session* get_session(SessionId id);
 };
 
 // The global app, which must have been initialized.

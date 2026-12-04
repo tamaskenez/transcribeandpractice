@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../04_the_app/app_interface/SessionId.h"
+#include "../04_the_app/app_interface/UI.h"
 #include "AlertQueue.h"
-#include "SessionId.h"
-#include "UI.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 

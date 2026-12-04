@@ -10,10 +10,6 @@ struct AudioBuffer {
     // channels[c][i]: sample i of channel c. All channels have the same length.
     vector<vector<float>> channels;
 
-    NODIS size_t num_channels() const
-    {
-        return channels.size();
-    }
     NODIS size_t num_frames() const
     {
         return channels.empty() ? 0 : channels.front().size();

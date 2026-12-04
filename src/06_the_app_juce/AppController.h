@@ -1,12 +1,12 @@
 #pragma once
 
+#include "../04_the_app/app_interface/App.h"
+#include "../04_the_app/app_interface/UI.h"
+#include "../04_the_app/app_interface/appmsg.h"
 #include "AlertQueue.h"
-#include "App.h"
 #include "AppConstants.h"
 #include "SessionWindow.h"
-#include "UI.h"
 #include "WelcomeWindow.h"
-#include "appmsg.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
